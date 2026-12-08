@@ -1,0 +1,10 @@
+{
+  "name": "تتبع الدعم التربوي الممتد — مدرسة أگدال الرائدة",
+  "short_name": "دعم أگدال",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b3b2e",
+  "theme_color": "#0f4c3a",
+  "lang": "ar",
+  "dir": "rtl"
+}

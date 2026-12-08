@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f4c3a" />
+  <title>منظومة تتبع الدعم التربوي الممتد — مدرسة أگدال الرائدة</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+    body { font-family: 'Cairo', 'Tahoma', sans-serif; background-color: #f4f6f9; color: #1e293b; }
+    .ministry-gradient { background: linear-gradient(135deg, #0b3b2e 0%, #14532d 55%, #881337 100%); }
+    .glass-card { background: rgba(255, 255, 255, 0.98); border: 1px solid #e2e8f0; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05); }
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background: #fff !important; font-size: 11pt; }
+      .glass-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+    .print-only { display: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 no-print"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <h3 id="confirmTitle" class="text-lg font-bold text-slate-800 mb-2">تأكيد العملية</h3>
+      <p id="confirmMsg" class="text-sm text-slate-600 mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">إلغاء</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-700 hover:bg-emerald-800 text-white">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Detail & Evaluation Modal -->
+  <div id="studentModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-3 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 my-6">
+      <div class="flex items-start justify-between border-b pb-3 mb-4">
+        <div>
+          <span id="modalMassar" class="text-xs font-mono bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded border border-emerald-200"></span>
+          <h3 id="modalName" class="text-xl font-bold text-slate-900 mt-1"></h3>
+          <p id="modalSub" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="closeStudentModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2">&times;</button>
+      </div>
+
+      <!-- Guardian Quick Contact -->
+      <div class="bg-slate-50 rounded-xl p-3.5 mb-4 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-xs text-slate-500">ولي الأمر (<span id="modalGuardianType"></span>)</div>
+          <div id="modalGuardianName" class="font-bold text-slate-800 text-sm"></div>
+          <div id="modalPhone" class="text-xs font-mono text-emerald-700 mt-0.5" dir="ltr"></div>
+        </div>
+        <div id="modalContactBtns" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Daily Level Update Form -->
+      <div class="space-y-3 mb-4">
+        <h4 class="font-bold text-sm text-slate-800">تحديث مستوى التحسن اليومي (المواد الثلاث الأساسية - TaRL)</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">اللغة العربية (القبلي: <span id="modalArPre" class="text-slate-900"></span>)</label>
+            <select id="editArPost" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">اللغة الفرنسية (القبلي: <span id="modalFrPre" class="text-slate-900"></span>)</label>
+            <select id="editFrPost" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">الرياضيات (القبلي: <span id="modalMathPre" class="text-slate-900"></span>)</label>
+            <select id="editMathPost" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">وضعية الدعم التربوي</label>
+          <select id="editStatus" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white">
+            <option value="متحكم كلياً">متحكم كلياً</option>
+            <option value="دعم التثبيت">دعم التثبيت</option>
+            <option value="دعم مستعجل">دعم مستعجل</option>
+            <option value="غائب (تشخيص استدراكي)">غائب (تشخيص استدراكي)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ملاحظات تربوية يومية</label>
+          <textarea id="editNote" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="ملاحظة حول التقدم أو الصعوبات..."></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 border-t pt-3">
+        <button id="saveStudentBtn" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow">حفظ التحديث ومزامنة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIN VIEW -->
+  <div id="loginView" class="flex-1 flex items-center justify-center p-4 ministry-gradient">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-8 border border-white/30">
+      <!-- Official Ministry Header -->
+      <div class="text-center border-b border-slate-200 pb-4 mb-5">
+        <div class="flex justify-center mb-2">
+          <!-- Official SVG Emblem -->
+          <svg class="w-14 h-14 text-emerald-800" viewBox="0 0 64 64" fill="none" aria-label="شعار الوزارة">
+            <circle cx="32" cy="32" r="29" stroke="#991b1b" stroke-width="2.5" fill="#ecfdf5"/>
+            <path d="M32 10 L36.5 23.5 L51 23.5 L39.2 31.8 L43.7 45.5 L32 37 L20.3 45.5 L24.8 31.8 L13 23.5 L27.5 23.5 Z" fill="#065f46" stroke="#b91c1c" stroke-width="1.5"/>
+            <circle cx="32" cy="32" r="6" fill="#fef3c7" stroke="#065f46" stroke-width="1.5"/>
+          </svg>
+        </div>
+        <p class="text-xs font-bold text-rose-900">المملكة المغربية</p>
+        <h1 class="text-sm sm:text-base font-extrabold text-emerald-950 mt-0.5">وزارة التربية الوطنية والتعليم الأولي والتكوين المهني والتأهيل</h1>
+        <p class="text-[11px] text-slate-600 mt-1">الأكاديمية الجهوية سوس - ماسة | المديرية الإقليمية إنزكان أيت ملول</p>
+        <div class="inline-block mt-2 bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold px-3 py-1 rounded-full">
+          مدرسة أگدال الرائدة — تتبع الدعم الممتد (المستويان 5 و 6)
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1">تحت إشراف الإطار المتدرب: <span class="font-bold text-slate-700">عبد الرزاق سطيح</span></p>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">اسم المستخدم</label>
+          <input id="loginUser" type="text" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" placeholder="مثال: admin أو noura" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
+          <input id="loginPass" type="password" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" placeholder="••••••" />
+        </div>
+        <div id="loginError" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5 font-semibold"></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow-lg transition">تسجيل الدخول</button>
+      </form>
+
+      <!-- Quick Demo Accounts -->
+      <div class="mt-5 pt-4 border-t border-slate-200">
+        <p class="text-xs font-bold text-slate-500 mb-2">دخول سريع للتجربة (RBAC):</p>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <button type="button" data-demo-user="admin" data-demo-pass="agdal2026" class="demo-login-btn p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-bold text-right">
+            <div>مشرف الدعم (الكل)</div>
+            <div class="text-[10px] font-normal text-slate-600">admin / agdal2026</div>
+          </button>
+          <button type="button" data-demo-user="noura" data-demo-pass="1234" class="demo-login-btn p-2 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 font-bold text-right">
+            <div>أستاذة الدعم (مجموعة 5)</div>
+            <div class="text-[10px] font-normal text-slate-600">noura / 1234</div>
+          </button>
+          <button type="button" data-demo-user="loubna" data-demo-pass="1234" class="demo-login-btn p-2 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold text-right">
+            <div>أستاذة الدعم (مجموعة 22)</div>
+            <div class="text-[10px] font-normal text-slate-600">loubna / 1234</div>
+          </button>
+          <button type="button" data-demo-user="sara" data-demo-pass="1234" class="demo-login-btn p-2 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 font-bold text-right">
+            <div>أستاذة الدعم (مجموعة 19)</div>
+            <div class="text-[10px] font-normal text-slate-600">sara / 1234</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <div id="appView" class="hidden flex-1 flex flex-col">
+    <!-- Print-only Official Ministry Header -->
+    <div class="print-only border-b-2 border-emerald-900 pb-3 mb-4 text-center">
+      <div class="text-xs font-bold text-rose-900">المملكة المغربية</div>
+      <div class="text-base font-extrabold text-emerald-950">وزارة التربية الوطنية والتعليم الأولي والتكوين المهني والتأهيل</div>
+      <div class="text-xs text-slate-700">الأكاديمية الجهوية للتربية والتكوين سوس - ماسة | المديرية الإقليمية إنزكان أيت ملول | مدرسة أگدال الرائدة</div>
+      <div class="text-xs font-bold text-slate-800 mt-1">تقرير تتبع الدعم التربوي الممتد (المستويان الخامس والسادس) — إشراف: عبد الرزاق سطيح</div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="ministry-gradient text-white shadow-lg no-print">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <svg class="w-10 h-10 shrink-0" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="29" stroke="#fde68a" stroke-width="2" fill="#064e3b"/>
+            <path d="M32 10 L36.5 23.5 L51 23.5 L39.2 31.8 L43.7 45.5 L32 37 L20.3 45.5 L24.8 31.8 L13 23.5 L27.5 23.5 Z" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+          </svg>
+          <div>
+            <div class="text-[11px] text-amber-200 font-semibold">وزارة التربية الوطنية والتعليم الأولي والتكوين المهني والتأهيل</div>
+            <div class="text-sm sm:text-base font-extrabold">مدرسة أگدال الرائدة — تتبع الدعم الممتد</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div id="syncBadge" class="text-[11px] bg-emerald-900/70 border border-emerald-400/40 px-2.5 py-1 rounded-full flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>مزامنة آنية نشطة</span>
+          </div>
+          <div class="text-right hidden sm:block">
+            <div id="headerUserName" class="text-xs font-bold"></div>
+            <div id="headerUserRole" class="text-[10px] text-emerald-200"></div>
+          </div>
+          <button id="logoutBtn" class="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-xs font-bold">خروج</button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="bg-slate-950/25 border-t border-white/10">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 flex overflow-x-auto gap-1 py-1.5" id="navTabs">
+          <button data-tab="dashboard" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-emerald-950">لوحة القيادة</button>
+          <button data-tab="students" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap text-white/85 hover:bg-white/10">التتبع والمجموعات</button>
+          <button data-tab="attendance" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap text-white/85 hover:bg-white/10">الغياب اليومي والتنبيهات</button>
+          <button data-tab="admin" id="adminTabBtn" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap text-white/85 hover:bg-white/10">إدارة المجموعات والترقية</button>
+          <button data-tab="reports" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap text-white/85 hover:bg-white/10">التقارير والنسخ الاحتياطي</button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 flex-1">
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel space-y-5">
+        <div id="kpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="glass-card rounded-2xl p-4 sm:p-5">
+            <h3 class="font-bold text-sm text-slate-800 mb-3">نسب التحكم في الأهداف النهائية للمواد الثلاث (قبلي مقابل بعدي)</h3>
+            <div class="relative h-72">
+              <canvas id="masteryChart"></canvas>
+            </div>
+          </div>
+          <div class="glass-card rounded-2xl p-4 sm:p-5">
+            <h3 class="font-bold text-sm text-slate-800 mb-3">توزيع التلاميذ حسب وضعية الدعم التربوي</h3>
+            <div class="relative h-72">
+              <canvas id="statusChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alerts Banner -->
+        <div id="dashboardAlerts" class="glass-card rounded-2xl p-4 sm:p-5"></div>
+      </section>
+
+      <!-- TAB 2: STUDENTS & GROUPS -->
+      <section id="tab-students" class="tab-panel hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 flex flex-wrap gap-3 items-end no-print">
+          <div class="flex-1 min-w-[200px]">
+            <label class="block text-xs font-bold text-slate-600 mb-1">بحث بالاسم أو رمز مسار</label>
+            <input id="searchStudent" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="ابحث عن تلميذ..." />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">المجموعة</label>
+            <select id="filterGroup" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">المستوى</label>
+            <select id="filterGrade" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="all">جميع المستويات</option>
+              <option value="5">الخامس ابتدائي</option>
+              <option value="6">السادس ابتدائي</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">وضعية الدعم</label>
+            <select id="filterStatus" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="all">الكل</option>
+              <option value="متحكم كلياً">متحكم كلياً</option>
+              <option value="دعم التثبيت">دعم التثبيت</option>
+              <option value="دعم مستعجل">دعم مستعجل</option>
+              <option value="غائب (تشخيص استدراكي)">غائب</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-right text-xs sm:text-sm">
+              <thead class="bg-emerald-900 text-white">
+                <tr>
+                  <th class="p-3">رمز مسار</th>
+                  <th class="p-3">الاسم الكامل</th>
+                  <th class="p-3">القسم</th>
+                  <th class="p-3">العربية</th>
+                  <th class="p-3">الفرنسية</th>
+                  <th class="p-3">الرياضيات</th>
+                  <th class="p-3">الوضعية</th>
+                  <th class="p-3 no-print">تواصل وتحديث</th>
+                </tr>
+              </thead>
+              <tbody id="studentsTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DAILY ATTENDANCE -->
+      <section id="tab-attendance" class="tab-panel hidden space-y-4">
+        <div class="glass-card rounded-2xl p-4 flex flex-wrap items-end justify-between gap-3 no-print">
+          <div class="flex flex-wrap gap-3 items-end">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">اختر المجموعة</label>
+              <select id="attGroupSelect" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">تاريخ الحصة</label>
+              <input id="attDateInput" type="date" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button id="markAllPresentBtn" class="px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-xs">تحديد الكل حاضر</button>
+            <button id="saveAttendanceBtn" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow">حفظ سجل الغياب</button>
+          </div>
+        </div>
+
+        <div id="attAlertsBox" class="hidden glass-card rounded-2xl p-4 border-r-4 border-rose-600 bg-rose-50/70"></div>
+
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-right text-xs sm:text-sm">
+              <thead class="bg-slate-800 text-white">
+                <tr>
+                  <th class="p-3">التلميذ</th>
+                  <th class="p-3">القسم</th>
+                  <th class="p-3">مجموع الغيابات</th>
+                  <th class="p-3">الحالة اليوم</th>
+                  <th class="p-3 no-print">اتصال فوري بولي الأمر</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ADMIN (GROUPS & ANNUAL PROMOTION) -->
+      <section id="tab-admin" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Create / Edit Group -->
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <h3 class="font-bold text-base text-emerald-950 border-b pb-2">إنشاء / تعديل مجموعة دعم تربوي</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">اسم المجموعة</label>
+                <input id="newGroupName" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="مثال: المجموعة 23" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">المستوى المستهدف</label>
+                <select id="newGroupGrade" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                  <option value="5">الخامس ابتدائي</option>
+                  <option value="6">السادس ابتدائي</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">الأستاذ(ة) المكلف(ة)</label>
+                <input id="newGroupTeacher" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="الاسم الكامل للأستاذ" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">التوقيت الأسبوعي</label>
+                <input id="newGroupSchedule" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="مثال: الخميس مساءً" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">القسم الأصلي لإلحاق تلاميذه تلقائياً (اختياري)</label>
+              <select id="newGroupSourceClass" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="">-- بدون إلحاق تلقائي --</option>
+                <option value="5APG-1">5APG-1</option><option value="5APG-2">5APG-2</option>
+                <option value="5APG-3">5APG-3</option><option value="5APG-4">5APG-4</option>
+                <option value="6APG-1">6APG-1</option><option value="6APG-2">6APG-2</option>
+                <option value="6APG-3">6APG-3</option><option value="6APG-4">6APG-4</option>
+                <option value="6APG-5">6APG-5</option>
+              </select>
+            </div>
+            <button id="createGroupBtn" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm">إضافة المجموعة وإسنادها</button>
+          </div>
+
+          <!-- Annual Promotion -->
+          <div class="glass-card rounded-2xl p-5 space-y-3 border-r-4 border-amber-500">
+            <h3 class="font-bold text-base text-amber-950 border-b pb-2">الترقية السنوية وتغيير المستويات (نهاية السنة)</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">تتيح هذه الأداة ترقية تلاميذ المستوى الخامس الناجحين إلى المستوى السادس ابتدائي، أو ترقية/أرشفة تلاميذ السادس المنتقلين إلى الإعدادي مع الحفاظ على سجل الروائز.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">القسم الحالي</label>
+                <select id="promoFromClass" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                  <option value="5APG-1">5APG-1</option><option value="5APG-2">5APG-2</option>
+                  <option value="5APG-3">5APG-3</option><option value="5APG-4">5APG-4</option>
+                  <option value="6APG-1">6APG-1</option><option value="6APG-2">6APG-2</option>
+                  <option value="6APG-3">6APG-3</option><option value="6APG-4">6APG-4</option>
+                  <option value="6APG-5">6APG-5</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">المستوى/القسم الجديد</label>
+                <select id="promoToClass" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                  <option value="6APG-1">6APG-1 (السادس)</option><option value="6APG-2">6APG-2 (السادس)</option>
+                  <option value="6APG-3">6APG-3 (السادس)</option><option value="6APG-4">6APG-4 (السادس)</option>
+                  <option value="6APG-5">6APG-5 (السادس)</option>
+                  <option value="1AC">الأولى إعدادي (متخرج)</option>
+                </select>
+              </div>
+            </div>
+            <button id="promoteBtn" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm">تنفيذ الترقية السنوية</button>
+          </div>
+        </div>
+
+        <!-- Existing Groups List -->
+        <div class="glass-card rounded-2xl p-5">
+          <h3 class="font-bold text-base text-slate-800 mb-3">لائحة مجموعات الدعم المسندة</h3>
+          <div id="adminGroupsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: REPORTS & BACKUP -->
+      <section id="tab-reports" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 no-print">
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <h3 class="font-bold text-base text-emerald-950 border-b pb-2">إصدار التقارير والمشاركة عبر واتساب</h3>
+            <p class="text-xs text-slate-600">تُصدر جميع التقارير بترويسة وشعار <strong>وزارة التربية الوطنية والتعليم الأولي والتكوين المهني والتأهيل</strong>.</p>
+            <div class="flex flex-wrap gap-2.5">
+              <button id="printPdfBtn" class="px-4 py-2.5 rounded-xl bg-rose-800 hover:bg-rose-900 text-white font-bold text-xs shadow">طباعة / تصدير PDF رسمي</button>
+              <button id="exportExcelBtn" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow">تصدير لائحة Excel (CSV)</button>
+              <button id="shareWhatsappBtn" class="px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-xs shadow">مشاركة الملخص عبر واتساب</button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <h3 class="font-bold text-base text-slate-800 border-b pb-2">النسخ الاحتياطي والاستعادة (Backup & Restore)</h3>
+            <p class="text-xs text-slate-600">احفظ نسخة احتياطية مشفرة البنية (JSON) لجميع التلاميذ والغيابات والتقييمات، أو استعدها في أي وقت.</p>
+            <div class="flex flex-wrap gap-2.5 items-center">
+              <button id="exportBackupBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs">تصدير نسخة احتياطية (JSON)</button>
+              <label class="px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs cursor-pointer">
+                استيراد نسخة احتياطية
+                <input id="importBackupInput" type="file" accept=".json" class="hidden" />
+              </label>
+              <button id="resetDemoBtn" class="px-3 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs">استعادة البيانات الأصلية</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Printable Summary Preview -->
+        <div id="printableReportBox" class="glass-card rounded-2xl p-5">
+          <h3 class="font-bold text-base text-slate-800 mb-3">التقرير التركيبي الدوري — الدعم التربوي الممتد (مدرسة أگدال الرائدة)</h3>
+          <div id="reportSummaryContent" class="space-y-4 text-xs sm:text-sm"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const INITIAL_DATA = {"students": [{"massar": "R202028316", "name": "ايت يعقوب مريم", "grade": 5, "class": "5APG-1", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Débutant", "frPost": "Débutant", "mathPre": "رقمان", "mathPost": "رقمان", "status": "دعم مستعجل", "guardianName": "تودة سعدي", "guardianType": "أم", "phone": "0635357687", "motherPhone": "201بلوك2.تنمل ايت ملول", "groups": ["G5"]}, {"massar": "R205042041", "name": "ورحيم كوثر", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "حسن ورحيم", "guardianType": "أب", "phone": "0615995669", "motherPhone": "حي الاداعة ايت ملول", "groups": ["G5"]}, {"massar": "R210093484", "name": "اطراح اشرف", "grade": 5, "class": "5APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Texte", "frPost": "Texte", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "عبد الصمد اطراح", "guardianType": "أب", "phone": "0605157687", "motherPhone": "", "groups": []}, {"massar": "R211042661", "name": "ديماني سعد", "grade": 5, "class": "5APG-1", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Débutant", "frPost": "Lettre", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "بوجمعة ديماني", "guardianType": "أب", "phone": "0673370161", "motherPhone": "حي  بردصو ايت ملول", "groups": ["G5"]}, {"massar": "R211128626", "name": "لحيال رقية", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "كريم الحيال", "guardianType": "أب", "phone": "0661062337", "motherPhone": "", "groups": []}, {"massar": "R213126262", "name": "اتزالت هدى", "grade": 5, "class": "5APG-1", "arPre": "حرف", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "حسن اتزالت", "guardianType": "أب", "phone": "0621219073", "motherPhone": "", "groups": ["G5"]}, {"massar": "R214093547", "name": "أكور فاطمة", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "رشيد اكور", "guardianType": "أب", "phone": "0612534178", "motherPhone": "بلوك 1 رقم 107 زنقة حي اكدال ايت ملول", "groups": []}, {"massar": "R214126239", "name": "سفرت جنات", "grade": 5, "class": "5APG-1", "arPre": "حرف", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "الحسن سفرت", "guardianType": "أب", "phone": "0684571974", "motherPhone": "دوار اد القايد تيوغزة سيدي افني", "groups": ["G7"]}, {"massar": "R215067749", "name": "اولواد محمد امين", "grade": 5, "class": "5APG-1", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Débutant", "frPost": "Lettre", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "حمزة اولواد", "guardianType": "أب", "phone": "0699885299", "motherPhone": "رقم20 حي بردصو ايت ملول", "groups": ["G5"]}, {"massar": "R215092365", "name": "خينوش لحسن", "grade": 5, "class": "5APG-1", "arPre": "حرف", "arPost": "كلمة", "frPre": "Débutant", "frPost": "Lettre", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "ابراهيم خينوش", "guardianType": "أب", "phone": "0663600684", "motherPhone": "تجزئة اكدال بلوك 2 رقم 34 .ايت ملول", "groups": ["G5"]}, {"massar": "R217105519", "name": "موقير جود", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "محمد موقير", "guardianType": "أب", "phone": "0640297891", "motherPhone": "رقم 14 تجزئة سوس العالمة ايت ملول", "groups": []}, {"massar": "R218077635", "name": "مفليح حفصة", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "هشام مفليح", "guardianType": "أب", "phone": "0659737869", "motherPhone": "", "groups": []}, {"massar": "R218105478", "name": "خليل انس", "grade": 5, "class": "5APG-1", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "سعيد خليل", "guardianType": "أب", "phone": "0665949319", "motherPhone": "بلوك 4رقم 86 اكدال 2", "groups": []}, {"massar": "R218128595", "name": "بولورد نورة", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "عبد الله بولورد", "guardianType": "أب", "phone": "0611227857", "motherPhone": "", "groups": []}, {"massar": "R219038916", "name": "الشياظمي خديجة", "grade": 5, "class": "5APG-1", "arPre": "حرف", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "ابراهيم الشياظمي", "guardianType": "أب", "phone": "0666771780", "motherPhone": "تلعينت1 القليعة ايت ملول", "groups": ["G7"]}, {"massar": "R220013289", "name": "الناضر الاء", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "سعيد الناضر", "guardianType": "أب", "phone": "0619969318", "motherPhone": "حي أكدال 2بلوك4 رقم 86 ايت ملول", "groups": []}, {"massar": "R220033349", "name": "اعنتري احمد", "grade": 5, "class": "5APG-1", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم مستعجل", "guardianName": "الحسن أعنتري", "guardianType": "أب", "phone": "0662642540", "motherPhone": "", "groups": ["G7"]}, {"massar": "R221032348", "name": "بوكيو زكرياء", "grade": 5, "class": "5APG-1", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "الحسان بوكايو", "guardianType": "أب", "phone": "0661387287", "motherPhone": "", "groups": []}, {"massar": "R221054750", "name": "ابيتان هدى", "grade": 5, "class": "5APG-1", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "عمر ابيتان", "guardianType": "أب", "phone": "حي اكدال ايت ملول", "motherPhone": "حي اكدال ايت ملول", "groups": ["G7"]}, {"massar": "R223006019", "name": "الكريزي محمد", "grade": 5, "class": "5APG-1", "arPre": "حرف", "arPost": "كلمة", "frPre": "Débutant", "frPost": "Débutant", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "بلعيد الكريزي", "guardianType": "أب", "phone": "0661743061", "motherPhone": "حي بوعيطة رقم 24 ايت ملول", "groups": ["G7"]}, {"massar": "R224050632", "name": "جلول مروى", "grade": 5, "class": "5APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "اجة ايت الطالب", "guardianType": "أم", "phone": "0618392033", "motherPhone": "", "groups": []}, {"massar": "R226013270", "name": "املوك عبد الرحمان", "grade": 5, "class": "5APG-1", "arPre": "حرف", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "علال املوك", "guardianType": "أب", "phone": "0602464712", "motherPhone": "", "groups": ["G7"]}, {"massar": "R226035279", "name": "السبيطي يحيى", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "باسو السبيطي", "guardianType": "أب", "phone": "0704826621", "motherPhone": "حي أركانة أيت ملول", "groups": ["G5"]}, {"massar": "R228013297", "name": "بوعلي وئام", "grade": 5, "class": "5APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "كمال بوعلي", "guardianType": "أب", "phone": "0611498324", "motherPhone": "حي اكدال زنقة 3 مجمع ج رقم 18 ايت ملول", "groups": []}, {"massar": "R228017409", "name": "افقيرن انس", "grade": 5, "class": "5APG-1", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "حسن أفقيرن", "guardianType": "أب", "phone": "0662416646", "motherPhone": "دوار ادوز تغازوت اكادير", "groups": ["G7"]}, {"massar": "R229004680", "name": "ادامجاة منال", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Débutant", "frPost": "Lettre", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "رشيد ادمحاة", "guardianType": "أب", "phone": "0652772575", "motherPhone": "تجزئة اكدال 1 ايت ملول", "groups": ["G5"]}, {"massar": "R227013272", "name": "بهوش ايوب", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "محمد بهوش", "guardianType": "أب", "phone": "0667883651", "motherPhone": "", "groups": []}, {"massar": "R204073683", "name": "بزماض ندى", "grade": 5, "class": "5APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "محمد بزماض", "guardianType": "أب", "phone": "0670657602", "motherPhone": "", "groups": []}, {"massar": "R222013295", "name": "النايري ريحان", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "سعيد النايري", "guardianType": "أب", "phone": "0666854719", "motherPhone": "", "groups": ["G7"]}, {"massar": "R215107051", "name": "حمادي عبد الرحمان", "grade": 5, "class": "5APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Texte", "frPost": "Texte", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "الحسن حمادي", "guardianType": "أب", "phone": "0687154188", "motherPhone": "QUARTIER TINMEL AIT MELLOUL", "groups": []}, {"massar": "R201028312", "name": "ايت فرجي محمد امين", "grade": 5, "class": "5APG-1", "arPre": "حرف", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "عمر ايت فرجي", "guardianType": "أب", "phone": "0637898278", "motherPhone": "اكدال ايت ملول", "groups": ["G5"]}, {"massar": "R209077738", "name": "اشن هاجر", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "ابراهيم أشن", "guardianType": "أب", "phone": "0668771825", "motherPhone": "", "groups": []}, {"massar": "R210126242", "name": "سفرت خديجة", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "الحسن سفرت", "guardianType": "أب", "phone": "0684571974", "motherPhone": "حي اكدال ايت ملول", "groups": []}, {"massar": "R228013298", "name": "بوعلي اكرام", "grade": 5, "class": "5APG-1", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "كمال بوعلي", "guardianType": "أب", "phone": "0611498324", "motherPhone": "حي اكدال زنقة 3 مجمع ج رقم 18 ايت ملول", "groups": []}, {"massar": "R211125994", "name": "ايت امغار يوسف", "grade": 5, "class": "5APG-1", "arPre": "حرف", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "اعراب ايت امغار", "guardianType": "أب", "phone": "0651446821", "motherPhone": "حي السعادة الموساوي رقم102", "groups": ["G7"]}, {"massar": "R201073563", "name": "حمري مصعب", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "أحمد حمري", "guardianType": "أب", "phone": "0622476786", "motherPhone": "حي اكدال بلوك س رقم 120 زنقة 11 ايت ملول", "groups": []}, {"massar": "R214019155", "name": "بن اسويس الياس", "grade": 5, "class": "5APG-1", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "رقمان", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "عبد الرحيم بن اسويس", "guardianType": "أب", "phone": "0659247411", "motherPhone": "", "groups": ["G7"]}, {"massar": "R220013277", "name": "اخياط اسامة", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "يوسف اخياط", "guardianType": "أب", "phone": "0613462526", "motherPhone": "السكن الاداري لإدارة السجون", "groups": ["G7"]}, {"massar": "R211075134", "name": "لبريدي خديجة", "grade": 5, "class": "5APG-1", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "حليمة الوهابي", "guardianType": "أم", "phone": "6420608008", "motherPhone": "حي  باريزي ايت ملول", "groups": ["G5"]}, {"massar": "R215105469", "name": "ايت كوزال فاطمة الزهراء", "grade": 5, "class": "5APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عزيز ايت كوزال", "guardianType": "أب", "phone": "0665818431", "motherPhone": "حي اكدال 2 رقم10 ايت ملول", "groups": []}, {"massar": "B216073134", "name": "خيضر ميساء", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "محمد خيضر", "guardianType": "أب", "phone": "0600060719", "motherPhone": "", "groups": []}, {"massar": "F210043739", "name": "مستعين أيمن", "grade": 5, "class": "5APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "عبد الوهاب مستعين", "guardianType": "أب", "phone": "دوار اعرابات - جماعة اولاد غانم", "motherPhone": "دوار اعرابات - جماعة اولاد غانم", "groups": ["G7"]}, {"massar": "H215067829", "name": "الطالبي عمران", "grade": 5, "class": "5APG-2", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "الحسن الطالبي", "guardianType": "أب", "phone": "0602583751", "motherPhone": "", "groups": ["G7"]}, {"massar": "J200006554", "name": "الانصار ايمن", "grade": 5, "class": "5APG-2", "arPre": "مبتدئ", "arPost": "مبتدئ", "frPre": "Débutant", "frPost": "Débutant", "mathPre": "رقم واحد", "mathPost": "رقم واحد", "status": "دعم مستعجل", "guardianName": "احمد الأنصار", "guardianType": "أب", "phone": "0677782357", "motherPhone": "تجزئة اكدال ايت ملول", "groups": ["G5"]}, {"massar": "J211005985", "name": "لعرباص رضا", "grade": 5, "class": "5APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "محمد لعرباص", "guardianType": "أب", "phone": "0648198927", "motherPhone": "بلوك اوه رقم 72 زنقة 2 حي اكدال ايت ملول", "groups": []}, {"massar": "R203055476", "name": "عبو هاجر", "grade": 5, "class": "5APG-2", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "يوسف عبو", "guardianType": "أب", "phone": "0767593442", "motherPhone": "جنان التمسية", "groups": ["G5"]}, {"massar": "R205041227", "name": "اكجطاون نورة", "grade": 5, "class": "5APG-2", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Débutant", "frPost": "Lettre", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "سعيد اكجضاون", "guardianType": "أب", "phone": "0611677074", "motherPhone": "حي اكدال  ايت ملول", "groups": ["G5"]}, {"massar": "R211077055", "name": "اومليل احمد", "grade": 5, "class": "5APG-2", "arPre": "حرف", "arPost": "فقرة", "frPre": "Débutant", "frPost": "Lettre", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "الطاهر TAHAR", "guardianType": "أب", "phone": "0629516589", "motherPhone": "", "groups": ["G5"]}, {"massar": "R212124556", "name": "اعفير حفصة", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "الحسين اعفير", "guardianType": "أب", "phone": "0666941045", "motherPhone": "تجزئة اكدال ايت ملول", "groups": []}, {"massar": "R214025531", "name": "اسنام الحسين", "grade": 5, "class": "5APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "البشير اسنام", "guardianType": "أب", "phone": "0668446501", "motherPhone": "تجزئة تنمل ايت ملول", "groups": ["G7"]}, {"massar": "R214102991", "name": "الشاطري عفاف", "grade": 5, "class": "5APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "محمد الشاطري", "guardianType": "أب", "phone": "0641369351", "motherPhone": "", "groups": ["G7"]}, {"massar": "R215105481", "name": "توبي جنات", "grade": 5, "class": "5APG-2", "arPre": "حرف", "arPost": "كلمة", "frPre": "Débutant", "frPost": "Lettre", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "عادل توبي", "guardianType": "أب", "phone": "0661495469", "motherPhone": "حي بردصو ايت ملول", "groups": ["G7"]}, {"massar": "R215113676", "name": "لعفر معاذ", "grade": 5, "class": "5APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "عبد المجيد لغفر", "guardianType": "أب", "phone": "0602064610", "motherPhone": "", "groups": []}, {"massar": "R215126253", "name": "السوسي زكرياء", "grade": 5, "class": "5APG-2", "arPre": "حرف", "arPost": "كلمة", "frPre": "Débutant", "frPost": "Lettre", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "الحسن السوسي", "guardianType": "أب", "phone": "0666520125", "motherPhone": "بلوك ا رقم 215 شارع اليغ تجزئة اكدال ايت ملول", "groups": ["G7"]}, {"massar": "R215128620", "name": "صلاح الدين عبد الرحمان", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "احمد صالح الدين", "guardianType": "أب", "phone": "0668798763", "motherPhone": "بلوك 7 رقم 884 اكدال ايت ملول", "groups": ["G7"]}, {"massar": "R217073772", "name": "بلقائد محمد", "grade": 5, "class": "5APG-2", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "", "guardianType": "", "phone": "", "motherPhone": "", "groups": ["G5"]}, {"massar": "R216073148", "name": "زربان اسراء", "grade": 5, "class": "5APG-2", "arPre": "حرف", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "مبتدئ", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "عبد الله زربان", "guardianType": "أب", "phone": "0661942449", "motherPhone": "حي بوعيطة ايت ملول", "groups": ["G5"]}, {"massar": "R217092356", "name": "الحميري كوثر", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "محمد الحميري", "guardianType": "أب", "phone": "0676322146", "motherPhone": "", "groups": ["G5"]}, {"massar": "R218019152", "name": "تغنات سفيان", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "الحسين تغنات", "guardianType": "أب", "phone": "0662808177", "motherPhone": "بلوك انش زنقة 5 رقم 108 اكدال ايت ملول", "groups": []}, {"massar": "R219097065", "name": "بوزيد فاطمة الزهراء", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "ابراهيم بوزيد", "guardianType": "أب", "phone": "0636390855", "motherPhone": "", "groups": []}, {"massar": "R220013276", "name": "اموشال سعد", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "ابراهيم اموشال", "guardianType": "أب", "phone": "0644466834", "motherPhone": "", "groups": ["G5"]}, {"massar": "R220013296", "name": "دهباني اسماء", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "عبد الرحمان دهباني", "guardianType": "أب", "phone": "0615515509", "motherPhone": "بلوك 1 رقم 5 حي وادي الدهب الفرح ايت ملول", "groups": []}, {"massar": "R220027712", "name": "امجوض احسان", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "لعربي امجوض", "guardianType": "أب", "phone": "0627929697", "motherPhone": "", "groups": []}, {"massar": "R221013292", "name": "البوزيدي عائشة", "grade": 5, "class": "5APG-2", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Texte", "frPost": "Texte", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "ابراهيم البوزيدي", "guardianType": "أب", "phone": "0673368216", "motherPhone": "", "groups": []}, {"massar": "R221033257", "name": "بوهادي انصاف", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "احمد بوهادي", "guardianType": "أب", "phone": "0678876699", "motherPhone": "مركز سيدي بيبي", "groups": []}, {"massar": "R221066002", "name": "لسري ايمن", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase (D.P)", "frPost": "Texte", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "حافظ لسري", "guardianType": "أب", "phone": "0607486623", "motherPhone": "", "groups": []}, {"massar": "R222035288", "name": "السبيطي خدوج", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "باسو السبيطي", "guardianType": "أب", "phone": "0704826621", "motherPhone": "حي أركانة أيت ملول", "groups": []}, {"massar": "R223013291", "name": "الحلوي فاطمة الزهراء", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "غزلان الزروالي", "guardianType": "وصي", "phone": "062378141", "motherPhone": "ايت ملول اسايس", "groups": []}, {"massar": "R226013284", "name": "امسفع اريج", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "طيب امسفع", "guardianType": "أب", "phone": "0668970252", "motherPhone": "", "groups": ["G5"]}, {"massar": "R228008212", "name": "اليزيدي رضا الله", "grade": 5, "class": "5APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "محمد اليزيدي", "guardianType": "أب", "phone": "0628790093", "motherPhone": "", "groups": []}, {"massar": "R228044703", "name": "ابرايم محمد امين", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Texte", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "بجمع ابرايم", "guardianType": "أب", "phone": "0674397078", "motherPhone": "رقم 314 حي الفرح ايت ملول", "groups": []}, {"massar": "R218089101", "name": "تلا مريم", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "عدنان تلا", "guardianType": "أب", "phone": "0665167256", "motherPhone": "تجزئة اكدال 1 ايت ملول", "groups": []}, {"massar": "R212094207", "name": "اعمر يحيى", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "رشيد اعمر", "guardianType": "أب", "phone": "0661444095", "motherPhone": "بلوك 7رقم 75تجزئة أكدال 2 ايت ملول", "groups": ["G7"]}, {"massar": "R191073490", "name": "المخدري معاذ", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "ادريس المخدري", "guardianType": "أب", "phone": "0662884434", "motherPhone": "السكن الاداري سجن ايت ملول", "groups": []}, {"massar": "R229013286", "name": "ازكي صفاء", "grade": 5, "class": "5APG-2", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Débutant", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "الحسين ازكي", "guardianType": "أب", "phone": "0662424992", "motherPhone": "", "groups": ["G5"]}, {"massar": "R219073271", "name": "بنحمو اميمة", "grade": 5, "class": "5APG-2", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "مبارك بنحمو", "guardianType": "أب", "phone": "0701048165", "motherPhone": "بلوك 3 رقم 74 تجزئة اكدال  ايت ملول", "groups": []}, {"massar": "R214116597", "name": "هواري أسماء", "grade": 5, "class": "5APG-2", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "محمد هواري", "guardianType": "أب", "phone": "0635333503", "motherPhone": "", "groups": []}, {"massar": "R222013287", "name": "لحيال فاطمة الزهراء", "grade": 5, "class": "5APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "ليلى الحيان", "guardianType": "أم", "phone": "0661417226", "motherPhone": "", "groups": []}, {"massar": "C211174170", "name": "الحارتي إناس", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "رشيد الحارتي", "guardianType": "أب", "phone": "", "motherPhone": "", "groups": ["G3"]}, {"massar": "D222024901", "name": "لكنافات اسماء", "grade": 5, "class": "5APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "محمد لكنفات", "guardianType": "أب", "phone": "0666772140", "motherPhone": "تجزئة 03 رقم 67 تجزئة اكدال ايت ملول", "groups": ["G6"]}, {"massar": "E212070168", "name": "عبد الفتاح الفطامي", "grade": 5, "class": "5APG-3", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم مستعجل", "guardianName": "الفطامي محمد", "guardianType": "أب", "phone": "0654790451", "motherPhone": "توزيع المقاومة سيدي جابر بني ملال", "groups": ["G22"]}, {"massar": "R191038449", "name": "زرتي أيمن", "grade": 5, "class": "5APG-3", "arPre": "مبتدئ", "arPost": "مبتدئ", "frPre": "Débutant", "frPost": "Débutant", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "ابراهيم زرتي", "guardianType": "أب", "phone": "0672647035", "motherPhone": "حي اكدال بلوك 01رقم الدار 83 ايت ملول", "groups": ["G22"]}, {"massar": "R210022035", "name": "البوخري هجر", "grade": 5, "class": "5APG-3", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "عبدالله البوخر", "guardianType": "أب", "phone": "0677257079", "motherPhone": "بلوك 4 رقم 143 حي اوبيروك", "groups": ["G3"]}, {"massar": "R210106579", "name": "امجاهدي يوسف", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "رشيد امجاهدي", "guardianType": "أب", "phone": "0613256588", "motherPhone": "NR 226/A ETG 2 LOT HR LOTIS ARGANA AIT MELLOUL", "groups": ["G22"]}, {"massar": "R211134402", "name": "بوعكرا فاطمة الزهراء", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "ابراهيم بوعكرا", "guardianType": "أب", "phone": "0644293698", "motherPhone": "دوار ايت على تركا نتوشكا ايت باها", "groups": []}, {"massar": "R212046944", "name": "المكاوي ادم", "grade": 5, "class": "5APG-3", "arPre": "مبتدئ", "arPost": "كلمة", "frPre": "Débutant", "frPost": "Lettre", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "محمد المكاوي", "guardianType": "أب", "phone": "0670798824", "motherPhone": "رقم 40 الحي الصناعي ايت ملول", "groups": ["G22"]}, {"massar": "R213025402", "name": "برك زياد", "grade": 5, "class": "5APG-3", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "محمد بيرك", "guardianType": "أب", "phone": "0668695319", "motherPhone": "بلوك 3 رقم 29 تجزئة اكدال ايت ملول", "groups": ["G22"]}, {"massar": "R213025515", "name": "اعراب اية", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "العربي اعراب", "guardianType": "أب", "phone": "0655221447", "motherPhone": "NR 3 BLOC 2 HAY MLY  OMAR AIT MELLOUL", "groups": ["G3"]}, {"massar": "R214002907", "name": "الورضي بشرى", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "بوقدم حبيبة", "guardianType": "أم", "phone": "0604278292", "motherPhone": "حي الهدى ايت ملول", "groups": []}, {"massar": "R214105503", "name": "ازرقي ايوب", "grade": 5, "class": "5APG-3", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "الحسن ازرقي", "guardianType": "أب", "phone": "662774405", "motherPhone": "رقم 3 حي ارزي ايت ملول", "groups": []}, {"massar": "R215019199", "name": "الحب ياسمين", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "علي الحب", "guardianType": "أب", "phone": "0684284030", "motherPhone": "بلوك 2 رقم 240 تجزئة اكدال ايت ملول", "groups": ["G3"]}, {"massar": "R215105526", "name": "بوشكر عبد الرحمان", "grade": 5, "class": "5APG-3", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Débutant", "frPost": "Lettre", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "الحبيب بوشكر", "guardianType": "أب", "phone": "0663034420", "motherPhone": "رقم 160 حي الاداعة", "groups": ["G6"]}, {"massar": "R215128594", "name": "وعزيز ادم", "grade": 5, "class": "5APG-3", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "لحسن وعزيز", "guardianType": "أب", "phone": "0615749924", "motherPhone": "", "groups": ["G22"]}, {"massar": "R216101440", "name": "بوقشاب حسناء", "grade": 5, "class": "5APG-3", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "رقمان", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "عبد الله بوقشاب", "guardianType": "أب", "phone": "0689553750", "motherPhone": "بلوك 4 رقم 106 تجزئة اكدال ايت ملول", "groups": ["G3"]}, {"massar": "R217100663", "name": "اكواس هاجر", "grade": 5, "class": "5APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "موىود اكواس", "guardianType": "أب", "phone": "0680029732", "motherPhone": "تجزئة تنمل ايت ملول", "groups": ["G3"]}, {"massar": "R219042663", "name": "عضايكي ايوب", "grade": 5, "class": "5APG-3", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "محمد عضايكي", "guardianType": "أب", "phone": "0618456787", "motherPhone": "", "groups": ["G22"]}, {"massar": "R221013274", "name": "السعيدي يحيى", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "محمد السعيدي", "guardianType": "أب", "phone": "0666012920", "motherPhone": "", "groups": []}, {"massar": "R221013293", "name": "اخياط فاطمة الزهراء", "grade": 5, "class": "5APG-3", "arPre": "مبتدئ", "arPost": "حرف", "frPre": "Débutant", "frPost": "Lettre", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "إبراهيم اخياط", "guardianType": "أب", "phone": "0666601717", "motherPhone": "رقم 382 تجزئة اكدال ايت ملول", "groups": ["G3"]}, {"massar": "R222013273", "name": "جودار بدر", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "لحسن جودار", "guardianType": "أب", "phone": "0607052629", "motherPhone": "", "groups": []}, {"massar": "R224006703", "name": "سليم أروى", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "محمد سليم", "guardianType": "أب", "phone": "0684133124", "motherPhone": "", "groups": []}, {"massar": "R225050985", "name": "شروق عمران", "grade": 5, "class": "5APG-3", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Débutant", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم مستعجل", "guardianName": "سعيد شروق", "guardianType": "أب", "phone": "0667494179", "motherPhone": "", "groups": ["G22"]}, {"massar": "R226041910", "name": "ضلف انور", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "رضوان ضلف", "guardianType": "أب", "phone": "0655221447", "motherPhone": "حي أدمين آيت ملول", "groups": []}, {"massar": "R227013299", "name": "هرواش سفيان", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "حسن هرواش", "guardianType": "أب", "phone": "0611896889", "motherPhone": "", "groups": []}, {"massar": "R228013271", "name": "زغوال خالد", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "عبلا زغوال", "guardianType": "أب", "phone": "0699240530", "motherPhone": "", "groups": []}, {"massar": "R212130682", "name": "التكناني علياء", "grade": 5, "class": "5APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "عبد الرحمان التكناني", "guardianType": "أب", "phone": "0662170269", "motherPhone": "حي أركانة أيت ملول", "groups": ["G3"]}, {"massar": "R216106412", "name": "اعراب انور", "grade": 5, "class": "5APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "محمد اعراب", "guardianType": "أب", "phone": "0662183410", "motherPhone": "BLOC 10 PASSAGE 06 HAY BERDASOU AGDAL 2 AIT MELLOUL", "groups": []}, {"massar": "R215126359", "name": "موما لجين", "grade": 5, "class": "5APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "سعيد موما", "guardianType": "أب", "phone": "0624473394", "motherPhone": "حي بوعيطة رقم 24 ايت ملول", "groups": ["G3"]}, {"massar": "R226013285", "name": "اكرار مروى", "grade": 5, "class": "5APG-3", "arPre": "حرف", "arPost": "كلمة", "frPre": "Débutant", "frPost": "Mot simple", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "الحسن اكرار", "guardianType": "أب", "phone": "0668042102", "motherPhone": "", "groups": ["G3"]}, {"massar": "R227038787", "name": "ايت وكريم فاطمة", "grade": 5, "class": "5APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عمر ايت وكريم", "guardianType": "أب", "phone": "0671939680", "motherPhone": "", "groups": []}, {"massar": "R216101447", "name": "بوحسين سليمان", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "محمد بوحسين", "guardianType": "أب", "phone": "0610119373", "motherPhone": "زنقة 558 تراست أيت ملول", "groups": ["G22"]}, {"massar": "R208057641", "name": "كدو مروة", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "الحسين كدو", "guardianType": "أب", "phone": "0673921618", "motherPhone": "جنان السوسية المحايطة تارودانت", "groups": ["G3"]}, {"massar": "R216126405", "name": "عباسي ياسين", "grade": 5, "class": "5APG-3", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "رقمان", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "مصطفى عباسي", "guardianType": "أب", "phone": "0659072671", "motherPhone": "حي اكدال رقم206  ايت ملول", "groups": ["G22"]}, {"massar": "R225029886", "name": "عالم هاجر", "grade": 5, "class": "5APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "محمد عالم", "guardianType": "أب", "phone": "0661206703", "motherPhone": "", "groups": []}, {"massar": "R215059471", "name": "عالم ريان", "grade": 5, "class": "5APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "محمد عالم", "guardianType": "أب", "phone": "0661206703/0643093000", "motherPhone": "حي اكدال ايت ملول", "groups": []}, {"massar": "R212128598", "name": "أعزيز ريم", "grade": 5, "class": "5APG-3", "arPre": "كلمة", "arPost": "أقصوصة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "رشيد اعزيز", "guardianType": "أب", "phone": "0698320056", "motherPhone": "", "groups": ["G6"]}, {"massar": "R215105497", "name": "ابورحيم هاجر", "grade": 5, "class": "5APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "الحوسين ابو رحيم", "guardianType": "أب", "phone": "0648436069", "motherPhone": "مركز الحياة رقم 40 الحي الصناعي", "groups": []}, {"massar": "G226074217", "name": "فديوش رقية", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "", "guardianType": "أم", "phone": "0664693560", "motherPhone": "", "groups": ["G3"]}, {"massar": "J219003570", "name": "كرزيف يوسف", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "رقمان", "mathPost": "رقمان", "status": "دعم مستعجل", "guardianName": "لطيفة ابو المعالي", "guardianType": "أم", "phone": "0706159128", "motherPhone": "دوار تيمولاي اوفلا", "groups": ["G6"]}, {"massar": "R218105496", "name": "بنطيفور اسية", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "لحسن بنطيفور", "guardianType": "أب", "phone": "0607946155", "motherPhone": "دوار بوعيطة ايت ملول", "groups": []}, {"massar": "R208062118", "name": "سطيح ياسر", "grade": 5, "class": "5APG-4", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "عبد الرزاق سطيح", "guardianType": "أب", "phone": "0666748791", "motherPhone": "رقم 296 تجزئة تنمل أيت ملول", "groups": []}, {"massar": "R210019182", "name": "بندلاح ملاك", "grade": 5, "class": "5APG-4", "arPre": "كلمة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "", "guardianType": "", "phone": "", "motherPhone": "", "groups": ["G3"]}, {"massar": "R210105524", "name": "بلبزار حفصة", "grade": 5, "class": "5APG-4", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Texte", "frPost": "Texte", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "عبد العزيز بلبزار", "guardianType": "أب", "phone": "0666335671", "motherPhone": "تجزئة السعادة رقو 74 ايت ملول", "groups": []}, {"massar": "R210106523", "name": "ابطاش فردوس", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "علي ابطاش", "guardianType": "أب", "phone": "NR 196 BLOC A LOTISSEMENT ARGANA AIT MELLOUL", "motherPhone": "NR 196 BLOC A LOTISSEMENT ARGANA AIT MELLOUL", "groups": ["G3"]}, {"massar": "R210137910", "name": "الوراث احمد", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "حفيظ الورات", "guardianType": "أب", "phone": "0667091045", "motherPhone": "", "groups": []}, {"massar": "R211102415", "name": "الصالحي إلياس", "grade": 5, "class": "5APG-4", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "محمد الصالحي", "guardianType": "أب", "phone": "0626405823", "motherPhone": "حي أركانة أيت ملول", "groups": []}, {"massar": "R212117339", "name": "المرابط الرياني اسماعيل", "grade": 5, "class": "5APG-4", "arPre": "حرف", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Graph.Comp.", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "عبد الله لمرابط الرياني", "guardianType": "أب", "phone": "0661913259", "motherPhone": "حي السعادة ايت ملول", "groups": ["G22"]}, {"massar": "R214079702", "name": "بلكومش محمد أيمن", "grade": 5, "class": "5APG-4", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "الحسين بلكومش", "guardianType": "أب", "phone": "0670760960", "motherPhone": "رقم 22 تجزئة حنان ايت ملول", "groups": ["G22"]}, {"massar": "R215133779", "name": "ابلو هبة", "grade": 5, "class": "5APG-4", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "لحسن ابلوا", "guardianType": "أب", "phone": "696189739", "motherPhone": "بلوك 4رقم 126اكدال 2", "groups": []}, {"massar": "R216004450", "name": "بوتشكت ملاك", "grade": 5, "class": "5APG-4", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Texte", "frPost": "Texte", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "سفيان بوتشكت", "guardianType": "أب", "phone": "0649658836", "motherPhone": "حي الصفصاف الكردان تارودانت", "groups": []}, {"massar": "R216019151", "name": "التناني ادم", "grade": 5, "class": "5APG-4", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "الحسن التناني", "guardianType": "أب", "phone": "0627148318", "motherPhone": "", "groups": []}, {"massar": "R216126363", "name": "موما عبد الوهاب", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "سعيد موما", "guardianType": "أب", "phone": "0624473394", "motherPhone": "حي بوعيطة رقم 24 ايت ملول", "groups": ["G6"]}, {"massar": "R217025508", "name": "مسلك الايام عمران", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "خالد مسلك الايام", "guardianType": "أب", "phone": "0666787512", "motherPhone": "رقم 28 حي بوعيطة ايت ملول", "groups": []}, {"massar": "R217100660", "name": "اجراف زكرياء", "grade": 5, "class": "5APG-4", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Débutant", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "مولود اجراف", "guardianType": "أب", "phone": "0661369776", "motherPhone": "يلوك 6 رقم 58 تجزئة اكدال", "groups": ["G6"]}, {"massar": "R218025584", "name": "بنطاهر ياسين", "grade": 5, "class": "5APG-4", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم مستعجل", "guardianName": "علي بنطاهر", "guardianType": "أب", "phone": "0666531119", "motherPhone": "بلوك 1 شارع 10 حي تنمل ايت ملول", "groups": ["G22"]}, {"massar": "R218101435", "name": "ارجدار سلمان", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "عبد الرحيم ارجدار", "guardianType": "أب", "phone": "0666048380", "motherPhone": "", "groups": ["G22"]}, {"massar": "R218133780", "name": "ولعربي حسناء", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "العربي ولعربي", "guardianType": "أب", "phone": "0653314289", "motherPhone": "بلوك 2 رقم 65 تجزئة اكدال ايت ملول", "groups": ["G3"]}, {"massar": "R219117342", "name": "العلام وليد", "grade": 5, "class": "5APG-4", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "محمد العلام", "guardianType": "أب", "phone": "666125586", "motherPhone": "حي السعادة مجمع بوعيطة", "groups": ["G6"]}, {"massar": "R220038722", "name": "بايروك مريم", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "احمد بايروك", "guardianType": "أب", "phone": "0668113625", "motherPhone": "", "groups": []}, {"massar": "R222013294", "name": "الزاكي نعمة", "grade": 5, "class": "5APG-4", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "سعيد الزاكي", "guardianType": "أب", "phone": "0661050356", "motherPhone": "", "groups": ["G6"]}, {"massar": "R222033337", "name": "البركي فردوس", "grade": 5, "class": "5APG-4", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عمر البركي", "guardianType": "أب", "phone": "0676191561", "motherPhone": "ايت ملول", "groups": []}, {"massar": "R224055266", "name": "ابوفصيل جويرية", "grade": 5, "class": "5APG-4", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "رقمان", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "مصطفى ابوفصيل", "guardianType": "أب", "phone": "0661397519", "motherPhone": "", "groups": ["G3"]}, {"massar": "R225013281", "name": "تاجر محمد", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "عبد الكبير تاجر", "guardianType": "أب", "phone": "0672970278", "motherPhone": "", "groups": ["G6"]}, {"massar": "R227013280", "name": "بولورد اسراء", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "جمال بولورد", "guardianType": "أب", "phone": "0672900653", "motherPhone": "", "groups": ["G3"]}, {"massar": "R227036436", "name": "بالعربي ملاك", "grade": 5, "class": "5APG-4", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase (D.P)", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "المصطفى بالعربي", "guardianType": "أب", "phone": "0655558431", "motherPhone": "حي أركانة أيت ملول", "groups": []}, {"massar": "R229013301", "name": "ابلعيد اسماعيل", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "محفوظ ابلعيد", "guardianType": "أب", "phone": "0668420503", "motherPhone": "", "groups": ["G22"]}, {"massar": "R201069518", "name": "العثماني ايمن", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "اعدي العثماني", "guardianType": "أب", "phone": "0662753360", "motherPhone": "تجزئة السعادة 2 رقم 27 الطابق  ايت ملول", "groups": []}, {"massar": "R227013278", "name": "خالد نبيل مسكين", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Débutant", "frPost": "Mot simple", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "ابوزات تعربت", "guardianType": "أم", "phone": "0603562427", "motherPhone": "تجزئة اكدال ايت ملول", "groups": ["G22"]}, {"massar": "R227005399", "name": "فارس لقمان", "grade": 5, "class": "5APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "محمد فارس", "guardianType": "أب", "phone": "0650377398", "motherPhone": "بلوك 5 رقم 58 حي امزيل بنسركاو اكادير", "groups": ["G22"]}, {"massar": "R207061255", "name": "حسني لقمان", "grade": 5, "class": "5APG-4", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "لحسن حسني", "guardianType": "أب", "phone": "0662897268", "motherPhone": "", "groups": ["G6"]}, {"massar": "R216019284", "name": "اكرد اميمة", "grade": 5, "class": "5APG-4", "arPre": "حرف", "arPost": "حرف", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "محمد اكرد", "guardianType": "أب", "phone": "0644471072", "motherPhone": "رقم 42 تجزئة اكدال ايت ملول", "groups": ["G3"]}, {"massar": "R211025378", "name": "ايت الناجيم أمين", "grade": 5, "class": "5APG-4", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "ابراهيم ايت الناجيم", "guardianType": "أب", "phone": "0637178142", "motherPhone": "بلوك A رقم 46 حي السلام ايت ملول", "groups": ["G22"]}, {"massar": "R221036318", "name": "اعراب ياسر", "grade": 5, "class": "5APG-4", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "محمد اعراب", "guardianType": "أب", "phone": "0671321579", "motherPhone": "حي ارغانة ايت ملول", "groups": ["G22"]}, {"massar": "R207076511", "name": "دخوش محمد رضا", "grade": 5, "class": "5APG-4", "arPre": "حرف", "arPost": "كلمة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "حميد دخوش", "guardianType": "أب", "phone": "0662121747", "motherPhone": "", "groups": ["G22"]}, {"massar": "G210087079", "name": "القوقجي أكرام", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "عبد الكريم القوقجي", "guardianType": "أب", "phone": "0672615901", "motherPhone": "", "groups": []}, {"massar": "H187012805", "name": "ايت الحسن عصام", "grade": 6, "class": "6APG-5", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "محمد ايت الحسن", "guardianType": "أب", "phone": "0652572377", "motherPhone": "دوار أنزال", "groups": ["G19"]}, {"massar": "J218005984", "name": "لعرباص مريم", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Texte", "mathPre": "طرح", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "حفيظة هيكا", "guardianType": "أم", "phone": "0717690324", "motherPhone": "حي أكدال ايت ملول", "groups": []}, {"massar": "R193056225", "name": "اوتدرارين عمران", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "اسماعيل اوتدرارين", "guardianType": "أب", "phone": "0668439293", "motherPhone": "حي لعزيب لقليعة", "groups": []}, {"massar": "K219011511", "name": "بويدة ريان", "grade": 6, "class": "6APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "علي بويدة", "guardianType": "أب", "phone": "0681270056", "motherPhone": "حي بوعيطة رقم 24 ايت ملول", "groups": []}, {"massar": "R186041280", "name": "ادحماد عائشة", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "محمد اد حماد", "guardianType": "أب", "phone": "0643352371", "motherPhone": "السكن الإداري لإدارة السجون، أيت ملول", "groups": []}, {"massar": "R196060580", "name": "البهات محمد", "grade": 6, "class": "6APG-1", "arPre": "حرف", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم مستعجل", "guardianName": "عبد المجيد البهات", "guardianType": "أب", "phone": "0668220742", "motherPhone": "تجزئة الموساوي رقم 100 ايت ملول", "groups": ["G19"]}, {"massar": "R197065867", "name": "ايت كوزال عماد", "grade": 6, "class": "6APG-1", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم مستعجل", "guardianName": "", "guardianType": "أب", "phone": "", "motherPhone": "", "groups": ["G21"]}, {"massar": "R200064350", "name": "حبيبي فاطمة الزهراء", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "الحسن حبيبي", "guardianType": "أب", "phone": "0666651350", "motherPhone": "", "groups": []}, {"massar": "R200072646", "name": "امسفع بدر الدين", "grade": 6, "class": "6APG-1", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "طيب أمسفع", "guardianType": "أب", "phone": "0634978754", "motherPhone": "حي أركانة أيت ملول", "groups": ["G21"]}, {"massar": "R201073215", "name": "بلغدش زينب", "grade": 6, "class": "6APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "نجيم بلغدش", "guardianType": "أب", "phone": "0655221414", "motherPhone": "دواربوحمارة جماعة الكدية البيضاء", "groups": []}, {"massar": "R206061254", "name": "ياسين آسية", "grade": 6, "class": "6APG-1", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "حميد ياسين", "guardianType": "أب", "phone": "0661312474", "motherPhone": "تجزئة أيت سعيد بلوك 3 رقم 568 أيت ملول", "groups": ["G21"]}, {"massar": "R210019242", "name": "كردون ايمان", "grade": 6, "class": "6APG-1", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم مستعجل", "guardianName": "سعيد كردون", "guardianType": "أب", "phone": "0661655163", "motherPhone": "بلوك بزنقة 03 رقم49 حي اكدال", "groups": ["G21"]}, {"massar": "R210023093", "name": "نيزي ايوب", "grade": 6, "class": "6APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "حسن نيزي", "guardianType": "أب", "phone": "0671915573", "motherPhone": "حي اكدال ايت ملول", "groups": []}, {"massar": "R210042645", "name": "أوجيلال عمران", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "مريم اوكسا", "guardianType": "أم", "phone": "0614264617", "motherPhone": "رقم 981 حي اكدال ايت ملول", "groups": []}, {"massar": "R210090078", "name": "متوكل مريم", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "سعيد متوكل", "guardianType": "أب", "phone": "0614552994", "motherPhone": "حي اكدال  ايت ملول", "groups": ["G21"]}, {"massar": "R211025400", "name": "الراحل محمد", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Texte", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "عثمان الراحل", "guardianType": "أب", "phone": "0694999168", "motherPhone": "حي العرب بلوك 02 رقم 149 أيت ملول", "groups": []}, {"massar": "R212025599", "name": "امحزي انصاف", "grade": 6, "class": "6APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Texte", "frPost": "Texte", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "جمال امحزي", "guardianType": "أب", "phone": "0675151337", "motherPhone": "بلوك 8 رقم 63 اكدال 2 ايت ملول", "groups": []}, {"massar": "R213071274", "name": "شاكر عمرو", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "عبد الهادي شاكر", "guardianType": "أب", "phone": "0626165558", "motherPhone": "حي  بردصو ايت ملول", "groups": ["G19"]}, {"massar": "R213093815", "name": "اقبور ياسر", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "رشيد اقبور", "guardianType": "أب", "phone": "0602112707", "motherPhone": "DR TAGADIRT DRARGA AGADIR", "groups": ["G21"]}, {"massar": "R214046948", "name": "اشبار عبدالله", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Texte", "mathPre": "ضرب", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "بلقاسم اشبار", "guardianType": "أب", "phone": "0767288094", "motherPhone": "حي اكدال  3ايت ملول", "groups": []}, {"massar": "R215060877", "name": "بولصضال عبد الله", "grade": 6, "class": "6APG-1", "arPre": "حرف", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "عبدالرزاق بولصضال", "guardianType": "أب", "phone": "0618622238", "motherPhone": "حي اريزي بلوك 4 رقم 38 ايت ملول", "groups": ["G21"]}, {"massar": "R216043439", "name": "بوخرص حنان", "grade": 6, "class": "6APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Texte", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "الحسين بوخرص", "guardianType": "أب", "phone": "0691171879", "motherPhone": "رقم 88 تجزئة تنمل ايت ملول", "groups": []}, {"massar": "R217043544", "name": "بولدام سعد الدين", "grade": 6, "class": "6APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Texte", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "الطاهر بولدام", "guardianType": "أب", "phone": "0658233914", "motherPhone": "تجزئة اركانة بلوك س رقم 22 ايت ملول", "groups": []}, {"massar": "R217060807", "name": "مفدي خديجة", "grade": 6, "class": "6APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Texte", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "عبد الرحيم مفدي", "guardianType": "أب", "phone": "0677239110", "motherPhone": "بلوك 01 رقم 53 ونقة 08 تجزئة تنمل ايت ملول", "groups": ["G21"]}, {"massar": "R218067966", "name": "ابريكم يعقوب", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "يوسف ابريكم", "guardianType": "أب", "phone": "0661459983", "motherPhone": "حي ازرو جماعة ايت ملول.", "groups": []}, {"massar": "R219019395", "name": "حبوتوتو ايوب", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "ابراهيم حبوتوت", "guardianType": "أب", "phone": "0719024720", "motherPhone": "تجزئة المساوي رقم 14à ايت ملول", "groups": []}, {"massar": "R219081362", "name": "القاضي محمد", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "الحسين القاضي", "guardianType": "أب", "phone": "0667458872", "motherPhone": "بلوك1 حي الفرح ايت ملول", "groups": ["G21"]}, {"massar": "R217052594", "name": "كوبلا هاجر", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "محمد بوكبير", "guardianType": "وصي", "phone": "0668326282", "motherPhone": "تجزئة اكدال بلوك 1 رقم 250 أيت ملول", "groups": ["G19"]}, {"massar": "R201075512", "name": "ابريكم إسحاق", "grade": 6, "class": "6APG-1", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "يوسف ابريكم", "guardianType": "أب", "phone": "0652221447", "motherPhone": "حي أزرو ايت ملول .", "groups": []}, {"massar": "R210072990", "name": "زربان سارة", "grade": 6, "class": "6APG-1", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "حسنة زهودي", "guardianType": "أم", "phone": "0661264780", "motherPhone": "", "groups": []}, {"massar": "R207028302", "name": "الهمزي محمد", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "احمد الهمزي", "guardianType": "أب", "phone": "0602385779", "motherPhone": "تجزئة الموساوي ايت ملول", "groups": ["G19"]}, {"massar": "R210054264", "name": "المسفاوي خديجة", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "عبد اللطيف بالمسفاوي", "guardianType": "أب", "phone": "0617039901", "motherPhone": "بلوك ب رقم 57 حي المسيرة أيت ملول", "groups": ["G21"]}, {"massar": "R205059477", "name": "ايت عبو محمد", "grade": 6, "class": "6APG-1", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "عبد الرحيم ايت عبو", "guardianType": "أب", "phone": "0619278999", "motherPhone": "تنمل ايت ملول", "groups": ["G1"]}, {"massar": "R212065961", "name": "موميد اسماء", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "رشيد موميد", "guardianType": "أب", "phone": "0666662326", "motherPhone": "", "groups": []}, {"massar": "F197167544", "name": "لمفقه سارة", "grade": 6, "class": "6APG-2", "arPre": "كلمة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "خديجة نصيري", "guardianType": "أم", "phone": "0709003034", "motherPhone": "تجزئة الموساوي رقم144 اكدال ايت ملول", "groups": []}, {"massar": "G210036508", "name": "ايت القائد يحيى", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "سفيان ايت القائد", "guardianType": "أب", "phone": "0670577521", "motherPhone": "", "groups": ["G21"]}, {"massar": "R193059260", "name": "الحفيظ ياسمين", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عثمان الحفيظ", "guardianType": "أب", "phone": "0655211441", "motherPhone": "", "groups": []}, {"massar": "R200028313", "name": "مكراط صوفيا", "grade": 6, "class": "6APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Débutant", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "عزيز مكراط", "guardianType": "أب", "phone": "0630617149", "motherPhone": "حي أكدال  2 رقم الدار 1195 أيت ملول", "groups": ["G19"]}, {"massar": "R203067730", "name": "قرشاوي اسماء", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "رضوان قرشاوي", "guardianType": "أب", "phone": "0622936307", "motherPhone": "اكدال ايت ملول", "groups": []}, {"massar": "R208066125", "name": "الغزالي سيرين", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Débutant", "frPost": "Graph.Comp.", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "البشير الغزالي", "guardianType": "أب", "phone": "0662674011", "motherPhone": "حي الاداعة ايت ملول", "groups": ["G21"]}, {"massar": "R210046939", "name": "السولمي سليمان", "grade": 6, "class": "6APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "محمد السولمي", "guardianType": "أب", "phone": "0662270294", "motherPhone": "بلوك 4 رقم 38 حي اريزي ايت ملول", "groups": []}, {"massar": "R210046945", "name": "زغران كريمة", "grade": 6, "class": "6APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "عمر زغران", "guardianType": "أب", "phone": "0680246243", "motherPhone": "بلوك 1 رقم 13 حي الإداعة ايت ملول", "groups": ["G19"]}, {"massar": "R211046051", "name": "التفي الياس", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "المحجوب التفي", "guardianType": "أب", "phone": "0618218181", "motherPhone": "", "groups": ["G19"]}, {"massar": "R211066338", "name": "ابراهيمي اية", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "نعيمة ابعيرة", "guardianType": "أم", "phone": "0609996546", "motherPhone": "بلوك 5 رقم 90 حي العرب ايت ملول", "groups": []}, {"massar": "R212059733", "name": "بقاس زكرياء", "grade": 6, "class": "6APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "محمد بقاس", "guardianType": "أب", "phone": "0712606835", "motherPhone": "بلوك 4 رقم 37 حي اريزي ايت ملول", "groups": []}, {"massar": "R213043593", "name": "اكزو ريان", "grade": 6, "class": "6APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "مصطفى اكزو", "guardianType": "أب", "phone": "0668054025", "motherPhone": "LOT AGDAL BLOC 1 NR 116 AIT MELLOUL", "groups": []}, {"massar": "R213081361", "name": "اعريض خديجة", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم مستعجل", "guardianName": "ابراهيم اعريض", "guardianType": "أب", "phone": "0642507248", "motherPhone": "بلوك 3  رقم 8 تجزئة اكدال ايت ملول", "groups": ["G21"]}, {"massar": "R213093344", "name": "ايت بها الياس", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "احمد ايت بها", "guardianType": "أب", "phone": "066124587", "motherPhone": "GROUP BOUGHROUM AIT MELLOUL", "groups": []}, {"massar": "R214025545", "name": "ادرامي عبد الرحيم", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Texte", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "محمد ادرامي", "guardianType": "أب", "phone": "0661728527", "motherPhone": "رقم 23  تجزئة اكدال ايت ملول", "groups": []}, {"massar": "R214043740", "name": "منضلي امينة", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "عبد الرحمان منضلي", "guardianType": "أب", "phone": "0652716437", "motherPhone": "LOT AGDAL BLOC 2 N 530 AIT MELLOUL", "groups": []}, {"massar": "R214070205", "name": "امحزي وسيم", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "صالح امحزي", "guardianType": "أب", "phone": "0659797016", "motherPhone": "حي اكدال  3ايت ملول", "groups": []}, {"massar": "R214074292", "name": "بنوح سلمى", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "الحسن بنوح", "guardianType": "أب", "phone": "0654677026", "motherPhone": "السكن الوظيفي بحي ادارة السجون ايت ملول", "groups": ["G21"]}, {"massar": "R215017871", "name": "تغنات يوسف", "grade": 6, "class": "6APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم مستعجل", "guardianName": "علي تغنات", "guardianType": "أب", "phone": "0668396298", "motherPhone": "حي اكدال ايت ملول", "groups": ["G21"]}, {"massar": "R215042642", "name": "الصبار اناس", "grade": 6, "class": "6APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "عبد العاطي الصبار", "guardianType": "أب", "phone": "0672943498", "motherPhone": "تجزئة تنمل 99 ايت ملول", "groups": []}, {"massar": "R215055814", "name": "أجبلي يوسف", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "الحسن أجبلي", "guardianType": "أب", "phone": "0672758036", "motherPhone": "", "groups": []}, {"massar": "R216025614", "name": "ديتان حمزة", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "مبارك ديتان", "guardianType": "أب", "phone": "0667239482", "motherPhone": "بلوك 19 حي الاداعة رقم 6& ايت ملول", "groups": []}, {"massar": "R216046572", "name": "اهرو آية", "grade": 6, "class": "6APG-2", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "جمال أهرو", "guardianType": "أب", "phone": "0669042324", "motherPhone": "", "groups": ["G19"]}, {"massar": "R216056402", "name": "الهداجي آية", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "رشيد الهداجي", "guardianType": "أب", "phone": "0654087930", "motherPhone": "حي ابيروك رقم 15 ايت ملول", "groups": []}, {"massar": "R217022033", "name": "ابلا سعيد", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "احمد ابلا", "guardianType": "أب", "phone": "0660354309", "motherPhone": "بلوك د رقم 13 شارع 8 اكدال ايت كلول", "groups": []}, {"massar": "R217027644", "name": "بوعطير ادم", "grade": 6, "class": "6APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "رشيد بوعطير", "guardianType": "أب", "phone": "0671209356", "motherPhone": "درايد سيدي بيبي", "groups": []}, {"massar": "R217036919", "name": "بوشويط يسرى", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "بوشويط BOUCHOUIT", "guardianType": "أب", "phone": "0602383694", "motherPhone": "تجزئة الامل ايت عميرة اقليم اشتوكة ايت باها", "groups": []}, {"massar": "R217042581", "name": "وزمان يوسف", "grade": 6, "class": "6APG-2", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عبد لله وزمان", "guardianType": "أب", "phone": "0613314521", "motherPhone": "HAY SAADA BLOC IRIZI NR 38 AIT MELLOUL", "groups": ["G21"]}, {"massar": "R219044635", "name": "مرخيس خديجة", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "رشيد مرخيس", "guardianType": "أب", "phone": "0672503659", "motherPhone": "رقم22بلوك 4 حي الفرح ايت ملول", "groups": ["G21"]}, {"massar": "R219072036", "name": "الخلفي ايوب", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "فؤاد الخلفي", "guardianType": "أب", "phone": "0668586224", "motherPhone": "بلوك 2 رقم 59 حي بردصو ايت ملول", "groups": ["G21"]}, {"massar": "R216083946", "name": "وحمان إسراء", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "سعيد وحمان", "guardianType": "أب", "phone": "0690850190", "motherPhone": "السكن الاداري لإدارة السجون", "groups": ["G19"]}, {"massar": "R193061496", "name": "اكمكم محمد فراس", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "اكمكم مراد", "guardianType": "أب", "phone": "0652927793", "motherPhone": "الزنقة 1208 الرقم23 ارحالن الدشيرة", "groups": []}, {"massar": "R207028303", "name": "المسافر سعد", "grade": 6, "class": "6APG-2", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "مصطفى المسافر", "guardianType": "أب", "phone": "0628429839", "motherPhone": "تجزئة تنمل رقم 152 أيت ملول", "groups": []}, {"massar": "F199195723", "name": "الطيفور يوسف", "grade": 6, "class": "6APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Texte", "mathPre": "جمع", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "عائشة اخرفي", "guardianType": "أم", "phone": "0670100425", "motherPhone": "زين السلام القدس سيدي البرنوصي", "groups": []}, {"massar": "G213089497", "name": "العنساوي ياسين", "grade": 6, "class": "6APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "خديجة الكامل", "guardianType": "أم", "phone": "0673831684", "motherPhone": "58 بلوك 44 حي الزهور اسفي", "groups": []}, {"massar": "J198007606", "name": "منصور ياسين", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "ببكر منصور", "guardianType": "أب", "phone": "0613985793", "motherPhone": "", "groups": ["G1"]}, {"massar": "R204053171", "name": "افقير هبة", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "رقمان", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "سميرة المساوي", "guardianType": "أم", "phone": "0639099517", "motherPhone": "", "groups": []}, {"massar": "R207047808", "name": "الشطيني ملاك", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "عبد الله الشطيني", "guardianType": "أب", "phone": "0653042259", "motherPhone": "دوار تن عمارة ايت عميرة اشتوكة ايت باها", "groups": ["G1"]}, {"massar": "R210077956", "name": "ابيل هبة", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "رقمان", "mathPost": "قسمة", "status": "دعم مستعجل", "guardianName": "احمد ابيل", "guardianType": "أب", "phone": "0668154999", "motherPhone": "حي اكدال بلوك س رقم 14 زنقة ايت ملول", "groups": ["G2"]}, {"massar": "R210078582", "name": "المشروح مريم", "grade": 6, "class": "6APG-3", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "محمد المشروح", "guardianType": "أب", "phone": "0613772447", "motherPhone": "حي أركانة ايت ملول", "groups": ["G1"]}, {"massar": "R211018099", "name": "الكميلي صهيب", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "جمال الدين الكميلي", "guardianType": "أب", "phone": "0667600616", "motherPhone": "زنقة 441  رقم 102 الجرف انزكان", "groups": []}, {"massar": "R211046949", "name": "بنسعيد سارة", "grade": 6, "class": "6APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "عبد العزيز بنسعيد", "guardianType": "أب", "phone": "0632676456", "motherPhone": "تجزئة الحنان رقم 4. ايت ملول", "groups": []}, {"massar": "R211064205", "name": "ساملوك سعد", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "المحجوب ساملوك", "guardianType": "أب", "phone": "0628258313", "motherPhone": "حي بوعيطة بلوك 3رقم 43ايت ملول", "groups": ["G2"]}, {"massar": "R212004397", "name": "المدن سارة", "grade": 6, "class": "6APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "الحسين LEMOUDDEN", "guardianType": "أب", "phone": "0661899804", "motherPhone": "حي اكدال مجمع اوه زنقة  02 رقم 110 ايت ملول", "groups": []}, {"massar": "R212042610", "name": "بلعريبي وسيم", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "الطاهر بلعريبي", "guardianType": "أب", "phone": "0666940502", "motherPhone": "حي اكدال  3ايت ملول", "groups": ["G18"]}, {"massar": "R213019288", "name": "الورتناني هبة", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "محمد الورتناني", "guardianType": "أب", "phone": "0606164361", "motherPhone": "ait melloul", "groups": ["G2"]}, {"massar": "R213025585", "name": "بارا ريان", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "حسن بارا", "guardianType": "أب", "phone": "0637089866", "motherPhone": "بلوك 1 رقم 72 حي المسيرة ايت ملول", "groups": []}, {"massar": "R213043441", "name": "عالم هاجر", "grade": 6, "class": "6APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "الحسين عالم", "guardianType": "أب", "phone": "0699240289", "motherPhone": "تجزئة حنان ايت ملول", "groups": []}, {"massar": "R214005502", "name": "رياض محمد", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "حمزة رياض", "guardianType": "أب", "phone": "0600233908", "motherPhone": "حي العزيب", "groups": []}, {"massar": "R214025754", "name": "الادريسي محمد", "grade": 6, "class": "6APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "مولاي رشيد الادريسي", "guardianType": "أب", "phone": "0666273365", "motherPhone": "", "groups": []}, {"massar": "R214046940", "name": "صديق انيسة", "grade": 6, "class": "6APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "يامنة الوسلامي", "guardianType": "أم", "phone": "0671836038", "motherPhone": "LOT TINMEL NR 258 AIT MELOULE", "groups": []}, {"massar": "R214046946", "name": "لحيال إيمان", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "المهدي لحيال", "guardianType": "أب", "phone": "0609397877", "motherPhone": "بلوك 01 رقم 87 حي اكدال ايت ملول", "groups": ["G1"]}, {"massar": "R216042621", "name": "اولواد زينب", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "زكرياء اولواد", "guardianType": "أب", "phone": "0624702410", "motherPhone": "رقم 20 تجزئة حنان ايت ملول", "groups": []}, {"massar": "R216052915", "name": "الصبابحي ياسمين", "grade": 6, "class": "6APG-3", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "مصطفى الصبابحي", "guardianType": "أب", "phone": "", "motherPhone": "", "groups": []}, {"massar": "R217040991", "name": "ايت احمد الياس", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Graph. Comp.", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "الحسن ايت احمد", "guardianType": "أب", "phone": "0676264557", "motherPhone": "تجزئة تنمل بلوك 1 رقم 138", "groups": []}, {"massar": "R217043738", "name": "مسني مروى", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "محمد مسني", "guardianType": "أب", "phone": "0611495826", "motherPhone": "بلوك 5 رقم 63 حي اكدال 2 ايت ملول", "groups": []}, {"massar": "R217054348", "name": "ايت الطاهر حمزة", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "المصطفى ايت الطالب", "guardianType": "أب", "phone": "0653333861", "motherPhone": "تجزئة تنمل ايت ملول", "groups": []}, {"massar": "R218025641", "name": "ابورحيم كوثر", "grade": 6, "class": "6APG-3", "arPre": "حرف", "arPost": "كلمة", "frPre": "Débutant", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "ابراهيم ابورحيم", "guardianType": "أب", "phone": "0615995669", "motherPhone": "", "groups": ["G1"]}, {"massar": "R218043437", "name": "ادمنكة سارة", "grade": 6, "class": "6APG-3", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "اد منكة علي", "guardianType": "أب", "phone": "0629326607", "motherPhone": "بلوك 8 رقم 34 تجزئة اكدال ايت ملول", "groups": ["G2"]}, {"massar": "R218043835", "name": "اكرار ليلى", "grade": 6, "class": "6APG-3", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "الحسان اكرار", "guardianType": "أب", "phone": "0668042102", "motherPhone": "تجزئة الفردوس رقم 25 ايت ملول", "groups": []}, {"massar": "R219054265", "name": "الهوتة عمران", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "عبد الكريم الهوتة", "guardianType": "أب", "phone": "0654776180", "motherPhone": "تجزئة اكدال ايت ملول", "groups": ["G18"]}, {"massar": "R219055000", "name": "كروم يونس", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "العربي كروم", "guardianType": "أب", "phone": "0672206609", "motherPhone": "بلوك 1 رقم 582 حي عدي ازرو ايت ملول", "groups": []}, {"massar": "R218068612", "name": "الحميري عمران", "grade": 6, "class": "6APG-3", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "عبد الرحيم الحميري", "guardianType": "أب", "phone": "0762496209", "motherPhone": "تجزئة غاندي ايت ملول", "groups": ["G18"]}, {"massar": "R217043739", "name": "بن المعلم يونس", "grade": 6, "class": "6APG-3", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "الطيب بن المعلم", "guardianType": "أب", "phone": "0671321437", "motherPhone": "بلوك 06 رقم 58 حي اكدال ايت ملول", "groups": ["G1"]}, {"massar": "R218002459", "name": "مراك يحي", "grade": 6, "class": "6APG-3", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Graph.Comp.", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "محمد مراك", "guardianType": "أب", "phone": "0678059543", "motherPhone": "تجزئة الفتحبلوك 2 رقم23 ايت ملول", "groups": []}, {"massar": "R219054997", "name": "لامين سارة", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "محمد لامين", "guardianType": "أب", "phone": "0667551200", "motherPhone": "تجزئة اكدال بلوك 2رقم 100 ايت ملول", "groups": ["G18"]}, {"massar": "R218041789", "name": "اجراف يحيى", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم مستعجل", "guardianName": "مليد اجراف", "guardianType": "أب", "phone": "0661369776", "motherPhone": "بلوك 6 رقم 58 اكدال ايت ملول", "groups": ["G2"]}, {"massar": "R219005501", "name": "رياض ابتسام", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "حمزة رياض", "guardianType": "أب", "phone": "06002233908", "motherPhone": "حي العزيب", "groups": []}, {"massar": "R210047775", "name": "ابيضار آدم", "grade": 6, "class": "6APG-3", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "رشيد ابيضار", "guardianType": "أب", "phone": "0637098163", "motherPhone": "حي العزيب القليعة أيت ملول", "groups": ["G18"]}, {"massar": "A186104969", "name": "بلعبيد آدم", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عبد الاله بلعيد", "guardianType": "أب", "phone": "0655214114", "motherPhone": "", "groups": []}, {"massar": "J210012683", "name": "ويدير يوسف", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase", "frPost": "Texte", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عمر ويدير", "guardianType": "أب", "phone": "0613256600", "motherPhone": "حي اكدال ايت ملول", "groups": []}, {"massar": "R180067131", "name": "ونان شكري", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Lettre", "frPost": "Graph.Comp.", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "عبدالمالك ونان", "guardianType": "أب", "phone": "0691091809", "motherPhone": "حي أركانة ايت ملول", "groups": []}, {"massar": "R201019765", "name": "الشائط اسراء", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "رقمان", "mathPost": "رقمان", "status": "دعم مستعجل", "guardianName": "نور الدين الشائط", "guardianType": "أب", "phone": "0673431756", "motherPhone": "الأطلسية رقم 44 زنقة 201   الشيرة  انزكان", "groups": []}, {"massar": "R204043607", "name": "باروني لؤي", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "عبد الله باروني", "guardianType": "أب", "phone": "0610773373", "motherPhone": "", "groups": []}, {"massar": "R210080306", "name": "النور دعاء", "grade": 6, "class": "6APG-4", "arPre": "حرف", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "الحسن النور", "guardianType": "أب", "phone": "0662823760", "motherPhone": "تجزئة اكدال ايت ملول", "groups": ["G18"]}, {"massar": "R211016361", "name": "البعشراوي خديجة", "grade": 6, "class": "6APG-4", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Texte", "mathPre": "ضرب", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "الحبيب البعشراوي", "guardianType": "أب", "phone": "0604004713", "motherPhone": "طريق اخربان التمسية", "groups": []}, {"massar": "R211018225", "name": "الكميلي سارة", "grade": 6, "class": "6APG-4", "arPre": "حرف", "arPost": "كلمة", "frPre": "Débutant", "frPost": "Lettre", "mathPre": "رقمان", "mathPost": "رقمان", "status": "دعم مستعجل", "guardianName": "عبد العظيم الكميلي", "guardianType": "أب", "phone": "0675924943", "motherPhone": "", "groups": ["G1"]}, {"massar": "R211059381", "name": "العبضلاوي نزار", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "نورالدين العبضلاوي", "guardianType": "أب", "phone": "0667919921", "motherPhone": "بلوك د رقم 17 زنقة 17 حي المستشفى ايت ملول", "groups": []}, {"massar": "R211066817", "name": "رمشون قمر", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "احمد رمشون", "guardianType": "أب", "phone": "0667025266", "motherPhone": "حي اركانة ايت ملول", "groups": []}, {"massar": "R212046212", "name": "حيمود ندى", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "فيصل حيمود", "guardianType": "أب", "phone": "0662016116", "motherPhone": "حي تزكي اولاد تايمة", "groups": []}, {"massar": "R212054991", "name": "باعلي عمران", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "خالد باعلي تجزئة تنمل بلوك 2 رقم 220 ايت ملول", "guardianType": "أب", "phone": "0666027620", "motherPhone": "تجزئة تنمل بلوك 2 رقم 220 ايت ملول", "groups": []}, {"massar": "R212055002", "name": "ابيضار ليلى", "grade": 6, "class": "6APG-4", "arPre": "كلمة", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "الحسين ابيضار", "guardianType": "أب", "phone": "0661665844", "motherPhone": "حي الاداعة ايت ملول", "groups": ["G18"]}, {"massar": "R212058900", "name": "لكرار خديجة", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Graph. Comp.", "mathPre": "رقمان", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "محمد لكرار", "guardianType": "أب", "phone": "0678615610", "motherPhone": "دوار إحشاش جماعة سيدي بيبي", "groups": []}, {"massar": "R213019245", "name": "لشكر هجر", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "محمد LACHGAR", "guardianType": "أب", "phone": "0603630239", "motherPhone": "تجزئة  اكدال ايت ملول", "groups": []}, {"massar": "R213046951", "name": "زعبول ياسمين", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "ايوب زعبول", "guardianType": "أب", "phone": "0638928945", "motherPhone": "زنقة ابوبكر البقلاني طابق 3 شقة 9 البيضاء", "groups": []}, {"massar": "R214058288", "name": "ايت الحور نادية", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "ابراهيم ايت الحور", "guardianType": "أب", "phone": "9520639104", "motherPhone": "حي ابيرك بلوك 2رقم10 ايت ملول", "groups": ["G18"]}, {"massar": "R214076274", "name": "بوعدي زكرياء", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عمر بوعدي", "guardianType": "أب", "phone": "0661712498", "motherPhone": "دوار ازكريتن الصفا", "groups": ["G18"]}, {"massar": "R214078619", "name": "النور عمران", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "الحسن النور", "guardianType": "أب", "phone": "0662823760", "motherPhone": "تجزئة الهدى بلوك 04 رقم 03 ايت ملول", "groups": []}, {"massar": "R215043542", "name": "اوسكورور لمياء", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "الهاشمي اوسكورور", "guardianType": "أب", "phone": "0661054563", "motherPhone": "رقم 190 حي تنمل ايت ملول", "groups": []}, {"massar": "R216041512", "name": "كروم عمران", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "محمد كروم", "guardianType": "أب", "phone": "0673120189", "motherPhone": "حي اكدال  3ايت ملول", "groups": []}, {"massar": "R217021883", "name": "مفتاح إسلام", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "زهير مفتاح", "guardianType": "أب", "phone": "0607984826", "motherPhone": "تجزئة اكدال ايت ملول", "groups": []}, {"massar": "R218025581", "name": "بنطاهر محسن", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "علي بنطاهر", "guardianType": "أب", "phone": "0666531119", "motherPhone": "بلوك 1 شارع 10 حي تنمل ايت ملول", "groups": ["G2"]}, {"massar": "R219014278", "name": "بوست صفاء", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عبد الله بوست", "guardianType": "أب", "phone": "0661376845", "motherPhone": "", "groups": []}, {"massar": "R218046942", "name": "خويلي ريان", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عزيز خويلي", "guardianType": "أب", "phone": "0648912672", "motherPhone": "بلوك ب لاقم 332 حي المسيرة ايت ملول", "groups": []}, {"massar": "R218047405", "name": "انعيمي وئام", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Texte", "mathPre": "طرح", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "سعيد انعيمي", "guardianType": "أب", "phone": "0671300570", "motherPhone": "بلوك 6 رقم 70 تجزئة اكدال ايت ملول", "groups": []}, {"massar": "R218058184", "name": "الراشدي صفية", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "سميرة السولمي", "guardianType": "أم", "phone": "0662013023", "motherPhone": "بلوك 4 رقم 38 حي ايريزي ايت ملول", "groups": []}, {"massar": "R219025547", "name": "حمود عمران", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Texte", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "محمد حمود", "guardianType": "أب", "phone": "0662797435", "motherPhone": "تجزئة الحنان ايت ملول", "groups": []}, {"massar": "R217059796", "name": "فورست خليل", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عبد العزيز فورست", "guardianType": "أب", "phone": "0666016760", "motherPhone": "رقم 9 تجزئة الموساوي أيت ملول", "groups": []}, {"massar": "R216046950", "name": "اللوحي مرية", "grade": 6, "class": "6APG-4", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Mot simple", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "محمد اللوحي", "guardianType": "أب", "phone": "0627278292", "motherPhone": "رقم الدار 162 حي تنمل ايت ملول", "groups": []}, {"massar": "R210042600", "name": "الصديق اسلام", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "المدني الصديق", "guardianType": "أب", "phone": "0668489119", "motherPhone": "حي بوعيطة رقم09ايت ملول", "groups": []}, {"massar": "R212085751", "name": "الخيري يوسف", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "الحسين الخيري", "guardianType": "أب", "phone": "0661263340", "motherPhone": "", "groups": []}, {"massar": "R191051221", "name": "العثماني اسراء", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot simple", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "أحمد العثماني", "guardianType": "أب", "phone": "0690898963 /   0626271488الولي", "motherPhone": "رقم 162 تجزئة تنمل ايت ملول", "groups": ["G1"]}, {"massar": "F208093025", "name": "شباب امينة", "grade": 6, "class": "6APG-4", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "طرح", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "خديجة فتوي", "guardianType": "أم", "phone": "0665221214", "motherPhone": "حي اكدال ايت ملول", "groups": ["G1"]}, {"massar": "D212032536", "name": "المودن اية", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "الحسن المودن", "guardianType": "أب", "phone": "0661737766", "motherPhone": "رقم 149 تجزئة أكبار المزار ايت ملول", "groups": []}, {"massar": "K203005993", "name": "ايت القاضي هبة", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "حسن ايت القاضي", "guardianType": "أب", "phone": "0671837582", "motherPhone": "", "groups": []}, {"massar": "R181045463", "name": "محسن السعدية", "grade": 6, "class": "6APG-5", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "فضمة كرعوش", "guardianType": "أم", "phone": "0655451834", "motherPhone": "حي بوعيطة  بلوك  03رقم الدار 20ايت ملول", "groups": ["G18"]}, {"massar": "R201076442", "name": "ايت وكريم بوبكر", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عمر ايت وكريم", "guardianType": "أب", "phone": "0671939580", "motherPhone": "بلوك8رقم 1124 اكدال", "groups": ["G2"]}, {"massar": "R206077185", "name": "عصري محمد امين", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase", "frPost": "Graph.Comp.", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم مستعجل", "guardianName": "عثمان عصري", "guardianType": "أب", "phone": "0651281989", "motherPhone": "حي الحرش ايت ملول", "groups": []}, {"massar": "R207028297", "name": "غنيف مروى", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "الحسين غنيف", "guardianType": "أب", "phone": "0672086781", "motherPhone": "بلوك 4رقم 33تجزئة اكدال ايت ملول", "groups": ["G1"]}, {"massar": "R211063678", "name": "وبضار انس", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عيسى وبضار", "guardianType": "أب", "phone": "0646217699", "motherPhone": "تجزئة الجرابي حي اريزي  ايت ملول", "groups": []}, {"massar": "R212002456", "name": "الحب بيان", "grade": 6, "class": "6APG-5", "arPre": "حرف", "arPost": "كلمة", "frPre": "Lettre", "frPost": "Lettre", "mathPre": "رقمان", "mathPost": "طرح", "status": "دعم مستعجل", "guardianName": "محمد الحب", "guardianType": "أب", "phone": "0627070005", "motherPhone": "بلوك 3 رقم 4 حي الهدى  ايت ملول", "groups": ["G18"]}, {"massar": "R213043584", "name": "بلقطيب زينب", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Graph. Comp.", "frPost": "Texte", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "أحمد بلقطيب", "guardianType": "أب", "phone": "0662029812", "motherPhone": "N° 62 RUE IZERBI ELYOUSSOUFIA", "groups": []}, {"massar": "R215042616", "name": "اولهزان الحسين", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "لحسان اولهزان", "guardianType": "أب", "phone": "0650949748", "motherPhone": "تجزئة تنمل ايت ملول", "groups": []}, {"massar": "R218041524", "name": "اوبلا أيوب", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "ضرب", "status": "دعم مستعجل", "guardianName": "ابراهيم اوبلا", "guardianType": "أب", "phone": "0612608545", "motherPhone": "رقم 520 تجزئة اكدال ايت ملول", "groups": ["G2"]}, {"massar": "R218043969", "name": "أنشيشطة آمنة", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "سي محمد انشيشطة", "guardianType": "أب", "phone": "0661270056", "motherPhone": "بلوك 5 رقم الدار 48 حي الهدى ايت ملول", "groups": []}, {"massar": "R218075301", "name": "ايت وكريم سالوني نورة", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "احمد ايت وكريم سالوني", "guardianType": "أب", "phone": "0613114673", "motherPhone": "تجزئة تنمل ايت ملول", "groups": ["G18"]}, {"massar": "R219004520", "name": "موافق عبد الرحمان", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "بدر موافق", "guardianType": "أب", "phone": "0662850201", "motherPhone": "دوار الحق -احشاش-  سيدي بيبي اشتوكة ايت باها", "groups": []}, {"massar": "R219025576", "name": "هندا محمد", "grade": 6, "class": "6APG-5", "arPre": "أقصوصة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Texte", "mathPre": "قسمة", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "الحسن هندا", "guardianType": "أب", "phone": "0628276103", "motherPhone": "تجزئة الحنان 2 رقم 07 ايت ملول", "groups": []}, {"massar": "R219043438", "name": "ابرا مريم", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Mot avancé", "frPost": "Texte", "mathPre": "جمع", "mathPost": "قسمة", "status": "متحكم كلياً", "guardianName": "ابراهيم ابرا", "guardianType": "أب", "phone": "0666638162", "motherPhone": "تجزئة تنمل رقم 88 ايت ملول", "groups": []}, {"massar": "R219043592", "name": "اوعبدالعزيز معاد", "grade": 6, "class": "6APG-5", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "احمد اوعبدالعزيز", "guardianType": "أب", "phone": "0662425438", "motherPhone": "LOT AGDAL BLOC 3 NR 48 AIT MELLOUL", "groups": []}, {"massar": "R219046941", "name": "سوسي يوسف", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "احمد سوسي", "guardianType": "أب", "phone": "0648588687", "motherPhone": "بلوك د رقم 18 تجزئة اكدال ايت ملول", "groups": ["G2"]}, {"massar": "R219071657", "name": "المرابط إيمان", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "جمع", "mathPost": "جمع", "status": "دعم مستعجل", "guardianName": "محمد المرابط", "guardianType": "أب", "phone": "0662335585", "motherPhone": "دوار عليوة التمسية ايت ملول", "groups": []}, {"massar": "R207057334", "name": "ادكير معاذ", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot simple", "mathPre": "جمع", "mathPost": "رقمان", "status": "دعم مستعجل", "guardianName": "سعيد ادكير", "guardianType": "أب", "phone": "0767878534", "motherPhone": "رقم 451 تجزئة أكدال بلوك 03 أيت ملول", "groups": ["G1"]}, {"massar": "F208162315", "name": "العسري هشام", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Phrase", "mathPre": "جمع", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "احمد العسري", "guardianType": "أب", "phone": "20 40 88 68 06", "motherPhone": "", "groups": []}, {"massar": "R205064864", "name": "حمي صفاء", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "محمد حمي", "guardianType": "أب", "phone": "0655548334", "motherPhone": "حي المسيرة أيت ملول", "groups": []}, {"massar": "R210072664", "name": "الصالحي ليلى", "grade": 6, "class": "6APG-5", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Graph. Comp.", "mathPre": "قسمة", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "نورة مبشور", "guardianType": "أم", "phone": "0661342328", "motherPhone": "حي الحرش ايت ملول", "groups": []}, {"massar": "R179036500", "name": "ابو فصيل عبد الرحمان", "grade": 6, "class": "6APG-5", "arPre": "غير ممتحن", "arPost": "غير ممتحن", "frPre": "غير ممتحن", "frPost": "غير ممتحن", "mathPre": "غير ممتحن", "mathPost": "غير ممتحن", "status": "غائب (تشخيص استدراكي)", "guardianName": "مصطفى ابوفصيل", "guardianType": "أب", "phone": "0661397519", "motherPhone": "الزنقة 2404 اكروماعي الدشيرة انزكان", "groups": ["G1"]}, {"massar": "R181026239", "name": "بن المعلم محمد", "grade": 6, "class": "6APG-5", "arPre": "مبتدئ", "arPost": "مبتدئ", "frPre": "Débutant", "frPost": "Débutant", "mathPre": "مبتدئ", "mathPost": "مبتدئ", "status": "دعم مستعجل", "guardianName": "الطيب بن المعلم", "guardianType": "أب", "phone": "0671321437", "motherPhone": "حي اكدال بلوك ** رقم الدار **  ايت ملول", "groups": ["G1"]}, {"massar": "R218046952", "name": "بنحسون ابتسام", "grade": 6, "class": "6APG-5", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "حسون بنحسون", "guardianType": "أب", "phone": "0662202444", "motherPhone": "تجزئة أكدال رقم 122 أيت ملول", "groups": ["G2"]}, {"massar": "R209065776", "name": "التابوك آدم", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot simple", "frPost": "Mot avancé", "mathPre": "ضرب", "mathPost": "ضرب", "status": "دعم التثبيت", "guardianName": "عبد الرحيم التابوك", "guardianType": "أب", "phone": "0667492775", "motherPhone": "", "groups": ["G2"]}, {"massar": "R212043583", "name": "بلقطيب خولة", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "أقصوصة", "frPre": "Phrase", "frPost": "Phrase", "mathPre": "ضرب", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "ابراهيم بلقطيب", "guardianType": "أب", "phone": "0662284332", "motherPhone": "بلوك 04 رقم 635 حي اكدال ايت ملول", "groups": []}, {"massar": "R191038456", "name": "زبوري علي", "grade": 6, "class": "6APG-5", "arPre": "كلمة", "arPost": "فقرة", "frPre": "Lettre", "frPost": "Mot avancé", "mathPre": "طرح", "mathPost": "قسمة", "status": "دعم التثبيت", "guardianName": "عابد زبوري", "guardianType": "أب", "phone": "0623786928", "motherPhone": "حي اكدال بلوك 04  رقم الدار 707  ايت ملول", "groups": ["G2"]}, {"massar": "R212042640", "name": "ولماكلي ريحانة", "grade": 6, "class": "6APG-5", "arPre": "فقرة", "arPost": "فقرة", "frPre": "Mot avancé", "frPost": "Mot avancé", "mathPre": "جمع", "mathPost": "طرح", "status": "دعم التثبيت", "guardianName": "حسن ولمالكي", "guardianType": "أب", "phone": "0642109697", "motherPhone": "بلوك 4رقم 56حي اريزي ايت ملول", "groups": ["G18"]}], "groups": [{"id": "G5", "name": "المجموعة 5", "grade": 5, "teachers": ["نورة لالوش (فرنسية P1)", "سعاد بزيكوك (رياضيات P1)"], "teacherIds": ["t_noura", "t_souad"], "schedule": "الثلاثاء صباحاً", "subjects": ["الفرنسية (P1)", "الرياضيات (P1)"], "memberIds": ["R202028316", "J200006554", "R201028312", "R205041227", "R211042661", "R215067749", "R216073148", "R211077055", "R215092365", "R229004680", "R205042041", "R203055476", "R217073772", "R213126262", "R226013284", "R229013286", "R211075134", "R217092356", "R220013276", "R226035279"]}, {"id": "G7", "name": "المجموعة 7", "grade": 5, "teachers": ["هشام شهيد (الفرنسية P1)", "فاطمة أنهاس (العربية P2)", "خديجة سالم"], "teacherIds": ["t_hicham", "t_fatima_a", "t_khadija_s"], "schedule": "صباح الأربعاء", "subjects": ["الفرنسية (P1)", "العربية (P2)"], "memberIds": ["R221054750", "R220013277", "R228017409", "R219038916", "R223006019", "R222013295", "R211125994", "R214019155", "R214126239", "R214025531", "R212094207", "R215126253", "R214102991", "R215105481", "F210043739", "H215067829", "R226013270", "R220033349", "R215128620"]}, {"id": "G3", "name": "المجموعة 3", "grade": 5, "teachers": ["فاضمة ظني (فرنسية P1)", "خديجة زكاد (عربية P1)"], "teacherIds": ["t_fadma", "t_khadija_z"], "schedule": "مساء الأربعاء", "subjects": ["الفرنسية (P1)", "العربية (P1)"], "memberIds": ["R221013293", "R226013285", "R210022035", "C211174170", "R216101440", "R224055266", "R216019284", "R227013280", "R215126359", "R212130682", "R218133780", "R215019199", "R210019182", "G226074217", "R217100663", "R210106523", "R208057641", "R213025515"]}, {"id": "G6", "name": "المجموعة 6", "grade": 5, "teachers": ["أستاذ الدعم الممتد (5APG-3/4)"], "teacherIds": ["t_daam5"], "schedule": "حسب برمجة المؤسسة", "subjects": ["الفرنسية (P1)", "الرياضيات (P1)"], "memberIds": ["J219003570", "R215105526", "R207061255", "R217100660", "R219117342", "R216126363", "R212128598", "D222024901", "R225013281", "R222013294"]}, {"id": "G22", "name": "المجموعة 22", "grade": 5, "teachers": ["لبنى الواحدي (فرنسية P1، رياضيات P1)"], "teacherIds": ["t_loubna"], "schedule": "السبت صباحاً", "subjects": ["الفرنسية (P1)", "الرياضيات (P1)"], "memberIds": ["R227005399", "R216126405", "R225050985", "R221036318", "R215128594", "R212117339", "R210106579", "R219042663", "R212046944", "R213025402", "R216101447", "R191038449", "R229013301", "R211025378", "R214079702", "R218025584", "R227013278", "R207076511", "E212070168", "R218101435"]}, {"id": "G21", "name": "المجموعة 21", "grade": 6, "teachers": ["أميمة وعدود (رياضيات P1)", "مريم السايح (رياضيات P1)"], "teacherIds": ["t_oumaima", "t_meriem"], "schedule": "الجمعة صباحاً", "subjects": ["الرياضيات (P1)"], "memberIds": ["R215060877", "R197065867", "R215017871", "R210019242", "R213081361", "R219081362", "R219072036", "R206061254", "R200072646", "R217042581", "R208066125", "R210054264", "R210090078", "R213093815", "G210036508", "R219044635", "R214074292", "R217060807"]}, {"id": "G19", "name": "المجموعة 19", "grade": 6, "teachers": ["سارة ترهوت (الفرنسية P1)"], "teacherIds": ["t_sara"], "schedule": "مساء السبت", "subjects": ["الفرنسية (P1)"], "memberIds": ["R200028313", "R196060580", "R207028302", "R210046945", "R217052594", "R216046572", "R216083946", "R213071274", "R211046051", "H187012805"]}, {"id": "G1", "name": "المجموعة 1", "grade": 6, "teachers": ["أستاذ الدعم الممتد (6APG-3/4/5)"], "teacherIds": ["t_daam6"], "schedule": "حسب برمجة المؤسسة", "subjects": ["الفرنسية (P1)", "الرياضيات (P1)"], "memberIds": ["R181026239", "R207057334", "R211018225", "R179036500", "J198007606", "R191051221", "R207028297", "R207047808", "F208093025", "R218025641", "R217043739", "R214046946", "R210078582", "R205059477"]}, {"id": "G2", "name": "المجموعة 2", "grade": 6, "teachers": ["أستاذ الدعم الممتد (6APG-3/4/5)"], "teacherIds": ["t_daam6"], "schedule": "حسب برمجة المؤسسة", "subjects": ["الفرنسية (P1)", "العربية (P2)"], "memberIds": ["R218041524", "R218041789", "R211064205", "R210077956", "R191038456", "R209065776", "R201076442", "R213019288", "R218025581", "R218043437", "R219046941", "R218046952"]}, {"id": "G18", "name": "المجموعة 18", "grade": 6, "teachers": ["أستاذ الدعم الممتد (6APG-3/4/5)"], "teacherIds": ["t_daam6"], "schedule": "حسب برمجة المؤسسة", "subjects": ["الفرنسية (P1)"], "memberIds": ["R212002456", "R210080306", "R212055002", "R181045463", "R212042610", "R212042640", "R218075301", "R218068612", "R219054265", "R219054997", "R214058288", "R214076274", "R210047775"]}]};
+
+    const AR_SCALE = ['مبتدئ', 'حرف', 'كلمة', 'فقرة', 'أقصوصة'];
+    const FR_SCALE = ['Débutant', 'Lettre', 'Mot simple', 'Mot avancé', 'Graph. Comp.', 'Phrase (D.P)', 'Phrase', 'Texte'];
+    const MATH_SCALE = ['مبتدئ', 'رقم واحد', 'رقمان', 'جمع', 'طرح', 'ضرب', 'قسمة'];
+
+    const USERS = {
+      'admin':   { pass: 'agdal2026', name: 'عبد الرزاق سطيح', role: 'supervisor', roleLabel: 'المشرف على الدعم التربوي', groups: 'ALL' },
+      'noura':   { pass: '1234', name: 'نورة لالوش', role: 'teacher', roleLabel: 'أستاذة الدعم (المجموعة 5)', groups: ['G5'] },
+      'hicham':  { pass: '1234', name: 'هشام شهيد', role: 'teacher', roleLabel: 'أستاذ الدعم (المجموعة 7)', groups: ['G7'] },
+      'fadma':   { pass: '1234', name: 'فاضمة ظني', role: 'teacher', roleLabel: 'أستاذة الدعم (المجموعة 3)', groups: ['G3'] },
+      'loubna':  { pass: '1234', name: 'لبنى الواحدي', role: 'teacher', roleLabel: 'أستاذة الدعم (المجموعة 22)', groups: ['G22'] },
+      'oumaima': { pass: '1234', name: 'أميمة وعدود', role: 'teacher', roleLabel: 'أستاذة الدعم (المجموعة 21)', groups: ['G21'] },
+      'sara':    { pass: '1234', name: 'سارة ترهوت', role: 'teacher', roleLabel: 'أستاذة الدعم (المجموعة 19)', groups: ['G19'] },
+      'daam5':   { pass: '1234', name: 'أستاذ الدعم (الخامس)', role: 'teacher', roleLabel: 'أستاذ الدعم (المجموعة 6)', groups: ['G6'] },
+      'daam6':   { pass: '1234', name: 'أستاذ الدعم (السادس)', role: 'teacher', roleLabel: 'أستاذ الدعم (1، 2، 18)', groups: ['G1', 'G2', 'G18'] }
+    };
+
+    const STORAGE_KEY = 'agdal_daam_state_v1';
+    const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('agdal_daam_sync') : null;
+
+    let state = {
+      user: null,
+      students: [],
+      groups: [],
+      attendance: {}, // { "YYYY-MM-DD": { "G5": { "R202028316": "present"|"absent"|"late" } } }
+      notes: {}
+    };
+
+    let charts = { mastery: null, status: null };
+    let currentEditMassar = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.students) && parsed.students.length > 0) {
+            state.students = parsed.students;
+            state.groups = parsed.groups || JSON.parse(JSON.stringify(INITIAL_DATA.groups));
+            state.attendance = parsed.attendance || {};
+            state.notes = parsed.notes || {};
+            return;
+          }
+        }
+      } catch (e) {}
+      state.students = JSON.parse(JSON.stringify(INITIAL_DATA.students));
+      state.groups = JSON.parse(JSON.stringify(INITIAL_DATA.groups));
+      state.attendance = {};
+      state.notes = {};
+    }
+
+    function saveState(broadcast = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          students: state.students,
+          groups: state.groups,
+          attendance: state.attendance,
+          notes: state.notes
+        }));
+      } catch (e) {}
+      if (broadcast && bc) {
+        bc.postMessage({ type: 'SYNC_UPDATE', ts: Date.now() });
+      }
+    }
+
+    if (bc) {
+      bc.onmessage = (ev) => {
+        if (ev.data && ev.data.type === 'SYNC_UPDATE') {
+          loadState();
+          if (state.user) renderAll();
+          showToast('تمت مزامنة البيانات آنياً من جلسة أخرى', 'info');
+        }
+      };
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = type === 'error' ? 'bg-rose-800 text-white' : type === 'info' ? 'bg-sky-800 text-white' : 'bg-emerald-800 text-white';
+      el.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold transition-opacity duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function showConfirm(title, msg, onOk) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMsg').textContent = msg;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const okBtn = document.getElementById('confirmOkBtn');
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const cleanup = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+      okBtn.onclick = () => { cleanup(); onOk(); };
+      cancelBtn.onclick = cleanup;
+    }
+
+    function getVisibleGroups() {
+      if (!state.user) return [];
+      if (state.user.groups === 'ALL') return state.groups;
+      return state.groups.filter(g => state.user.groups.includes(g.id));
+    }
+
+    function getVisibleStudents() {
+      if (!state.user) return [];
+      if (state.user.groups === 'ALL') return state.students;
+      const allowedIds = new Set();
+      getVisibleGroups().forEach(g => g.memberIds.forEach(id => allowedIds.add(id)));
+      return state.students.filter(s => allowedIds.has(s.massar));
+    }
+
+    function getAbsenceCount(massar) {
+      let cnt = 0;
+      Object.values(state.attendance).forEach(byGroup => {
+        Object.values(byGroup).forEach(rec => {
+          if (rec[massar] === 'absent') cnt++;
+        });
+      });
+      return cnt;
+    }
+
+    function formatWaPhone(phone) {
+      if (!phone) return '';
+      const digits = phone.replace(/\D/g, '');
+      if (digits.startsWith('0')) return '212' + digits.slice(1);
+      return digits;
+    }
+
+    function buildContactButtons(s, msgText) {
+      if (!s.phone) return '<span class="text-[11px] text-slate-400">لا يوجد هاتف</span>';
+      const waNum = formatWaPhone(s.phone);
+      const encoded = encodeURIComponent(msgText || `السلام عليكم ولي أمر التلميذ(ة) ${s.name}، نود إخباركم بوضعية تتبع الدعم التربوي بمدرسة أگدال الرائدة.`);
+      return `
+        <a href="tel:${s.phone}" class="inline-flex items-center px-2 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-[11px] font-bold" title="اتصال هاتفي">اتصال</a>
+        <a href="sms:${s.phone}?body=${encoded}" class="inline-flex items-center px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold" title="رسالة قصيرة">SMS</a>
+        <a href="https://wa.me/${waNum}?text=${encoded}" target="_blank" rel="noopener" class="inline-flex items-center px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold" title="واتساب">واتساب</a>
+      `;
+    }
+
+    // --- LOGIN / LOGOUT ---
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value.trim();
+      const rec = USERS[u];
+      const err = document.getElementById('loginError');
+      if (!rec || rec.pass !== p) {
+        err.textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة.';
+        err.classList.remove('hidden');
+        return;
+      }
+      err.classList.add('hidden');
+      state.user = { username: u, ...rec };
+      enterApp();
+    });
+
+    document.querySelectorAll('.demo-login-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('loginUser').value = btn.dataset.demoUser;
+        document.getElementById('loginPass').value = btn.dataset.demoPass;
+        document.getElementById('loginForm').dispatchEvent(new Event('submit'));
+      });
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      state.user = null;
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    });
+
+    function enterApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('headerUserName').textContent = state.user.name;
+      document.getElementById('headerUserRole').textContent = state.user.roleLabel;
+      const adminTab = document.getElementById('adminTabBtn');
+      if (state.user.role === 'supervisor') adminTab.classList.remove('hidden');
+      else adminTab.classList.add('hidden');
+
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('attDateInput').value = today;
+
+      switchTab('dashboard');
+      renderAll();
+    }
+
+    // --- TABS ---
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        if (b.dataset.tab === tabId) {
+          b.className = 'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap bg-white text-emerald-950';
+        } else {
+          b.className = 'tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap text-white/85 hover:bg-white/10';
+        }
+      });
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // --- RENDER ALL ---
+    function renderAll() {
+      populateGroupSelectors();
+      renderDashboard();
+      renderStudentsTable();
+      renderAttendanceTable();
+      if (state.user.role === 'supervisor') renderAdminGroups();
+      renderReportSummary();
+    }
+
+    function populateGroupSelectors() {
+      const visGroups = getVisibleGroups();
+      const fg = document.getElementById('filterGroup');
+      const ag = document.getElementById('attGroupSelect');
+      const prevFg = fg.value;
+      const prevAg = ag.value;
+
+      fg.innerHTML = (state.user.role === 'supervisor' ? '<option value="all">جميع المجموعات</option>' : '') +
+        visGroups.map(g => `<option value="${g.id}">${g.name} (${g.memberIds.length})</option>`).join('');
+      if (prevFg && [...fg.options].some(o => o.value === prevFg)) fg.value = prevFg;
+
+      ag.innerHTML = visGroups.map(g => `<option value="${g.id}">${g.name} — ${g.schedule}</option>`).join('');
+      if (prevAg && [...ag.options].some(o => o.value === prevAg)) ag.value = prevAg;
+    }
+
+    function computeStats(students) {
+      const total = students.length || 1;
+      const arMastered = students.filter(s => s.arPost === 'أقصوصة').length;
+      const frMastered = students.filter(s => s.frPost === 'Texte' || (s.grade === 5 && s.frPost.startsWith('Phrase'))).length;
+      const mathMastered = students.filter(s => s.mathPost === 'قسمة').length;
+
+      const arPreMastered = students.filter(s => s.arPre === 'أقصوصة').length;
+      const frPreMastered = students.filter(s => s.frPre === 'Texte' || (s.grade === 5 && s.frPre.startsWith('Phrase'))).length;
+      const mathPreMastered = students.filter(s => s.mathPre === 'قسمة').length;
+
+      const fullMastered = students.filter(s => s.status === 'متحكم كلياً').length;
+      const consolidation = students.filter(s => s.status === 'دعم التثبيت').length;
+      const urgent = students.filter(s => s.status === 'دعم مستعجل').length;
+      const absentDiag = students.filter(s => s.status.startsWith('غائب')).length;
+
+      return {
+        count: students.length,
+        arPrePct: +(arPreMastered * 100 / total).toFixed(1),
+        arPostPct: +(arMastered * 100 / total).toFixed(1),
+        frPrePct: +(frPreMastered * 100 / total).toFixed(1),
+        frPostPct: +(frMastered * 100 / total).toFixed(1),
+        mathPrePct: +(mathPreMastered * 100 / total).toFixed(1),
+        mathPostPct: +(mathMastered * 100 / total).toFixed(1),
+        fullMastered, consolidation, urgent, absentDiag
+      };
+    }
+
+    function renderDashboard() {
+      const vis = getVisibleStudents();
+      const st = computeStats(vis);
+      const repeatedAbsences = vis.filter(s => getAbsenceCount(s.massar) >= 3);
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="glass-card rounded-2xl p-4 border-r-4 border-emerald-700">
+          <div class="text-xs text-slate-500 font-semibold">إجمالي التلاميذ المتتبعين</div>
+          <div class="text-2xl font-extrabold text-emerald-950 mt-1">${st.count}</div>
+          <div class="text-[11px] text-slate-500 mt-1">الخامس: ${vis.filter(s=>s.grade===5).length} | السادس: ${vis.filter(s=>s.grade===6).length}</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-r-4 border-teal-600">
+          <div class="text-xs text-slate-500 font-semibold">متوسط التحكم البعدي العام</div>
+          <div class="text-2xl font-extrabold text-teal-800 mt-1">${((st.arPostPct + st.frPostPct + st.mathPostPct)/3).toFixed(1)}%</div>
+          <div class="text-[11px] text-emerald-700 font-bold mt-1">متحكم كلياً: ${st.fullMastered} تلميذ(ة)</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-r-4 border-rose-600">
+          <div class="text-xs text-slate-500 font-semibold">حالات الدعم المستعجل</div>
+          <div class="text-2xl font-extrabold text-rose-800 mt-1">${st.urgent}</div>
+          <div class="text-[11px] text-slate-500 mt-1">دعم التثبيت: ${st.consolidation}</div>
+        </div>
+        <div class="glass-card rounded-2xl p-4 border-r-4 border-amber-500">
+          <div class="text-xs text-slate-500 font-semibold">تنبيهات الغياب المتكرر (≥3)</div>
+          <div class="text-2xl font-extrabold text-amber-700 mt-1">${repeatedAbsences.length}</div>
+          <div class="text-[11px] text-slate-500 mt-1">مجموعات الدعم: ${getVisibleGroups().length}</div>
+        </div>
+      `;
+
+      // Charts
+      const mCtx = document.getElementById('masteryChart').getContext('2d');
+      if (charts.mastery) charts.mastery.destroy();
+      charts.mastery = new Chart(mCtx, {
+        type: 'bar',
+        data: {
+          labels: ['اللغة العربية', 'اللغة الفرنسية', 'الرياضيات'],
+          datasets: [
+            { label: 'التحكم القبلي (%)', data: [st.arPrePct, st.frPrePct, st.mathPrePct], backgroundColor: '#94a3b8', borderRadius: 6 },
+            { label: 'التحكم البعدي (%)', data: [st.arPostPct, st.frPostPct, st.mathPostPct], backgroundColor: '#0f766e', borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+      });
+
+      const sCtx = document.getElementById('statusChart').getContext('2d');
+      if (charts.status) charts.status.destroy();
+      charts.status = new Chart(sCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['متحكم كلياً', 'دعم التثبيت', 'دعم مستعجل', 'غائب/تشخيص'],
+          datasets: [{
+            data: [st.fullMastered, st.consolidation, st.urgent, st.absentDiag],
+            backgroundColor: ['#059669', '#f59e0b', '#e11d48', '#64748b']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const alertsEl = document.getElementById('dashboardAlerts');
+      const urgentSample = vis.filter(s => s.status === 'دعم مستعجل').slice(0, 6);
+      alertsEl.innerHTML = `
+        <h3 class="font-bold text-sm text-slate-800 mb-2">مؤشر الإنذار المبكر (أولوية التدخل والتواصل)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          ${urgentSample.map(s => `
+            <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex items-center justify-between gap-2">
+              <div>
+                <div class="font-bold text-xs text-slate-900">${s.name} <span class="text-[10px] text-slate-500">(${s.class})</span></div>
+                <div class="text-[11px] text-rose-800">ع: ${s.arPost} | ف: ${s.frPost} | ر: ${s.mathPost}</div>
+              </div>
+              <button data-open-student="${s.massar}" class="open-student-btn px-2.5 py-1 rounded-lg bg-white border border-rose-300 text-rose-800 text-[11px] font-bold hover:bg-rose-100">ملف</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      bindStudentModalButtons();
+    }
+
+    // --- STUDENTS TABLE ---
+    function renderStudentsTable() {
+      const q = document.getElementById('searchStudent').value.trim().toLowerCase();
+      const grp = document.getElementById('filterGroup').value;
+      const grd = document.getElementById('filterGrade').value;
+      const sts = document.getElementById('filterStatus').value;
+
+      let list = getVisibleStudents();
+      if (grp && grp !== 'all') {
+        const gObj = state.groups.find(g => g.id === grp);
+        const setIds = new Set(gObj ? gObj.memberIds : []);
+        list = list.filter(s => setIds.has(s.massar));
+      }
+      if (grd !== 'all') list = list.filter(s => String(s.grade) === grd);
+      if (sts !== 'all') list = list.filter(s => s.status === sts);
+      if (q) list = list.filter(s => s.name.toLowerCase().includes(q) || s.massar.toLowerCase().includes(q));
+
+      const tbody = document.getElementById('studentsTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-slate-500">لا توجد نتائج مطابقة للبحث.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.slice(0, 120).map(s => {
+        const badge = s.status === 'متحكم كلياً' ? 'bg-emerald-100 text-emerald-800'
+          : s.status === 'دعم التثبيت' ? 'bg-amber-100 text-amber-800'
+          : s.status === 'دعم مستعجل' ? 'bg-rose-100 text-rose-800'
+          : 'bg-slate-200 text-slate-700';
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-3 font-mono text-xs text-slate-600">${s.massar}</td>
+            <td class="p-3 font-bold text-slate-900">${s.name}</td>
+            <td class="p-3 text-xs">${s.class}</td>
+            <td class="p-3 text-xs">${s.arPre} ← <strong>${s.arPost}</strong></td>
+            <td class="p-3 text-xs" dir="ltr">${s.frPre} → <strong>${s.frPost}</strong></td>
+            <td class="p-3 text-xs">${s.mathPre} ← <strong>${s.mathPost}</strong></td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${badge}">${s.status}</span></td>
+            <td class="p-3 no-print">
+              <div class="flex flex-wrap gap-1">
+                <button data-open-student="${s.massar}" class="open-student-btn px-2 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-bold">تتبع</button>
+                ${buildContactButtons(s)}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      bindStudentModalButtons();
+    }
+
+    ['searchStudent', 'filterGroup', 'filterGrade', 'filterStatus'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderStudentsTable);
+      document.getElementById(id).addEventListener('change', renderStudentsTable);
+    });
+
+    function bindStudentModalButtons() {
+      document.querySelectorAll('.open-student-btn').forEach(b => {
+        b.onclick = () => openStudentModal(b.dataset.openStudent);
+      });
+    }
+
+    function openStudentModal(massar) {
+      const s = state.students.find(x => x.massar === massar);
+      if (!s) return;
+      currentEditMassar = massar;
+      document.getElementById('modalMassar').textContent = s.massar;
+      document.getElementById('modalName').textContent = s.name;
+      document.getElementById('modalSub').textContent = `القسم: ${s.class} | المستوى: ${s.grade} ابتدائي`;
+      document.getElementById('modalGuardianType').textContent = s.guardianType || 'ولي الأمر';
+      document.getElementById('modalGuardianName').textContent = s.guardianName || 'غير مسجل';
+      document.getElementById('modalPhone').textContent = s.phone || 'غير متوفر';
+      document.getElementById('modalContactBtns').innerHTML = buildContactButtons(s, `السلام عليكم ولي أمر التلميذ(ة) ${s.name}، تحية طيبة من مدرسة أگدال الرائدة.`);
+
+      document.getElementById('modalArPre').textContent = s.arPre;
+      document.getElementById('modalFrPre').textContent = s.frPre;
+      document.getElementById('modalMathPre').textContent = s.mathPre;
+
+      const fillSel = (id, scale, val) => {
+        const el = document.getElementById(id);
+        const opts = [...scale, ...(scale.includes(val) ? [] : [val])];
+        el.innerHTML = opts.map(o => `<option value="${o}">${o}</option>`).join('');
+        el.value = val;
+      };
+      fillSel('editArPost', AR_SCALE, s.arPost);
+      fillSel('editFrPost', FR_SCALE, s.frPost);
+      fillSel('editMathPost', MATH_SCALE, s.mathPost);
+      document.getElementById('editStatus').value = s.status;
+      document.getElementById('editNote').value = state.notes[massar] || '';
+
+      const modal = document.getElementById('studentModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('closeStudentModal').onclick = () => {
+      document.getElementById('studentModal').classList.add('hidden');
+      document.getElementById('studentModal').classList.remove('flex');
+    };
+
+    document.getElementById('saveStudentBtn').onclick = () => {
+      if (!currentEditMassar) return;
+      const s = state.students.find(x => x.massar === currentEditMassar);
+      if (!s) return;
+      s.arPost = document.getElementById('editArPost').value;
+      s.frPost = document.getElementById('editFrPost').value;
+      s.mathPost = document.getElementById('editMathPost').value;
+      s.status = document.getElementById('editStatus').value;
+      state.notes[currentEditMassar] = document.getElementById('editNote').value.trim();
+      saveState();
+      document.getElementById('closeStudentModal').click();
+      renderAll();
+      showToast(`تم حفظ وتحديث مستوى التلميذ(ة) ${s.name}`);
+    };
+
+    // --- DAILY ATTENDANCE ---
+    function renderAttendanceTable() {
+      const grpId = document.getElementById('attGroupSelect').value;
+      const dt = document.getElementById('attDateInput').value;
+      const g = state.groups.find(x => x.id === grpId);
+      const tbody = document.getElementById('attendanceTableBody');
+      if (!g) { tbody.innerHTML = ''; return; }
+
+      const dayRec = (state.attendance[dt] && state.attendance[dt][grpId]) ? state.attendance[dt][grpId] : {};
+      const members = g.memberIds.map(id => state.students.find(s => s.massar === id)).filter(Boolean);
+      const repeated = members.filter(s => getAbsenceCount(s.massar) >= 3);
+
+      const box = document.getElementById('attAlertsBox');
+      if (repeated.length > 0) {
+        box.classList.remove('hidden');
+        box.innerHTML = `<div class="text-xs font-bold text-rose-800">تنبيه غياب متكرر (≥ 3 حصص): ${repeated.map(r => r.name).join('، ')}</div>`;
+      } else {
+        box.classList.add('hidden');
+      }
+
+      tbody.innerHTML = members.map(s => {
+        const cur = dayRec[s.massar] || 'present';
+        const absCnt = getAbsenceCount(s.massar);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 font-bold text-slate-900">${s.name}</td>
+            <td class="p-3 text-xs">${s.class}</td>
+            <td class="p-3 text-xs font-bold ${absCnt >= 3 ? 'text-rose-700' : 'text-slate-600'}">${absCnt}</td>
+            <td class="p-3">
+              <select data-att-massar="${s.massar}" class="att-status-select rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold bg-white">
+                <option value="present" ${cur === 'present' ? 'selected' : ''}>حاضر</option>
+                <option value="absent" ${cur === 'absent' ? 'selected' : ''}>غائب</option>
+                <option value="late" ${cur === 'late' ? 'selected' : ''}>متأخر</option>
+              </select>
+            </td>
+            <td class="p-3 no-print">
+              <div class="flex flex-wrap gap-1">${buildContactButtons(s, `السلام عليكم ولي أمر التلميذ(ة) ${s.name}، نحيطكم علماً بغياب ابنكم/ابنتكم عن حصة الدعم اليوم (${dt}) بمدرسة أگدال الرائدة.`)}</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('attGroupSelect').addEventListener('change', renderAttendanceTable);
+    document.getElementById('attDateInput').addEventListener('change', renderAttendanceTable);
+
+    document.getElementById('markAllPresentBtn').onclick = () => {
+      document.querySelectorAll('.att-status-select').forEach(sel => sel.value = 'present');
+    };
+
+    document.getElementById('saveAttendanceBtn').onclick = () => {
+      const grpId = document.getElementById('attGroupSelect').value;
+      const dt = document.getElementById('attDateInput').value;
+      if (!grpId || !dt) return;
+      if (!state.attendance[dt]) state.attendance[dt] = {};
+      const rec = {};
+      document.querySelectorAll('.att-status-select').forEach(sel => {
+        rec[sel.dataset.attMassar] = sel.value;
+      });
+      state.attendance[dt][grpId] = rec;
+      saveState();
+      renderAll();
+      showToast('تم حفظ سجل الغياب ومزامنته بنجاح');
+    };
+
+    // --- ADMIN: GROUPS & PROMOTION ---
+    function renderAdminGroups() {
+      const container = document.getElementById('adminGroupsList');
+      container.innerHTML = state.groups.map(g => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-sm text-emerald-900">${g.name}</span>
+              <span class="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">${g.grade} ابتدائي</span>
+            </div>
+            <div class="text-xs text-slate-600 mt-1">الأساتذة: ${(g.teachers || []).join(' / ')}</div>
+            <div class="text-[11px] text-slate-500">التوقيت: ${g.schedule} | التلاميذ: <strong>${g.memberIds.length}</strong></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('createGroupBtn').onclick = () => {
+      const name = document.getElementById('newGroupName').value.trim();
+      const grade = Number(document.getElementById('newGroupGrade').value);
+      const teacher = document.getElementById('newGroupTeacher').value.trim();
+      const schedule = document.getElementById('newGroupSchedule').value.trim() || 'حسب البرمجة';
+      const srcClass = document.getElementById('newGroupSourceClass').value;
+      if (!name || !teacher) {
+        showToast('يرجى إدخال اسم المجموعة واسم الأستاذ(ة).', 'error');
+        return;
+      }
+      const memberIds = srcClass ? state.students.filter(s => s.class === srcClass).map(s => s.massar) : [];
+      state.groups.push({
+        id: 'G_' + Date.now(),
+        name, grade,
+        teachers: [teacher],
+        teacherIds: [],
+        schedule,
+        subjects: ['العربية', 'الفرنسية', 'الرياضيات'],
+        memberIds
+      });
+      saveState();
+      renderAll();
+      document.getElementById('newGroupName').value = '';
+      document.getElementById('newGroupTeacher').value = '';
+      showToast(`تم إنشاء ${name} وإسنادها بنجاح`);
+    };
+
+    document.getElementById('promoteBtn').onclick = () => {
+      const fromCls = document.getElementById('promoFromClass').value;
+      const toCls = document.getElementById('promoToClass').value;
+      const targets = state.students.filter(s => s.class === fromCls);
+      if (targets.length === 0) {
+        showToast('لا يوجد تلاميذ في هذا القسم للترقية.', 'error');
+        return;
+      }
+      showConfirm('تأكيد الترقية السنوية', `سيتم ترقية ${targets.length} تلميذاً من ${fromCls} إلى ${toCls}. هل تريد المتابعة؟`, () => {
+        targets.forEach(s => {
+          s.class = toCls;
+          if (toCls.startsWith('6')) s.grade = 6;
+          else if (toCls === '1AC') s.grade = 7;
+        });
+        saveState();
+        renderAll();
+        showToast(`تمت ترقية ${targets.length} تلميذاً إلى ${toCls}`);
+      });
+    };
+
+    // --- REPORTS & BACKUP ---
+    function renderReportSummary() {
+      const vis = getVisibleStudents();
+      const st = computeStats(vis);
+      document.getElementById('reportSummaryContent').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500 text-xs">العدد الإجمالي</div><div class="font-bold text-lg">${st.count}</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500 text-xs">التحكم بالعربية</div><div class="font-bold text-lg">${st.arPostPct}%</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500 text-xs">التحكم بالفرنسية</div><div class="font-bold text-lg">${st.frPostPct}%</div></div>
+          <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500 text-xs">التحكم بالرياضيات</div><div class="font-bold text-lg">${st.mathPostPct}%</div></div>
+        </div>
+        <p class="text-xs text-slate-600">تاريخ التقرير: ${new Date().toLocaleDateString('ar-MA')} — المشرف التربوي: عبد الرزاق سطيح — مدرسة أگدال الرائدة.</p>
+      `;
+    }
+
+    document.getElementById('printPdfBtn').onclick = () => window.print();
+
+    document.getElementById('exportExcelBtn').onclick = () => {
+      const vis = getVisibleStudents();
+      const header = ['رمز مسار', 'الاسم الكامل', 'المستوى', 'القسم', 'العربية قبلي', 'العربية بعدي', 'الفرنسية قبلي', 'الفرنسية بعدي', 'الرياضيات قبلي', 'الرياضيات بعدي', 'وضعية الدعم', 'ولي الأمر', 'الهاتف', 'مجموع الغياب'];
+      const rows = vis.map(s => [s.massar, s.name, s.grade, s.class, s.arPre, s.arPost, s.frPre, s.frPost, s.mathPre, s.mathPost, s.status, s.guardianName, s.phone, getAbsenceCount(s.massar)]);
+      const csv = '\uFEFF' + [header, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `تقرير_الدعم_مدرسة_اكدال_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      showToast('تم تصدير ملف Excel (CSV) بنجاح');
+    };
+
+    document.getElementById('shareWhatsappBtn').onclick = () => {
+      const vis = getVisibleStudents();
+      const st = computeStats(vis);
+      const txt = `وزارة التربية الوطنية والتعليم الأولي والتكوين المهني والتأهيل\nمدرسة أگدال الرائدة - تتبع الدعم الممتد\nالعدد: ${st.count} تلميذ(ة)\nالتحكم البعدي: العربية ${st.arPostPct}% | الفرنسية ${st.frPostPct}% | الرياضيات ${st.mathPostPct}%\nمتحكم كلياً: ${st.fullMastered} | دعم مستعجل: ${st.urgent}\nتحت إشراف: عبد الرزاق سطيح`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, '_blank', 'noopener');
+    };
+
+    document.getElementById('exportBackupBtn').onclick = () => {
+      const payload = { version: 1, exportedAt: new Date().toISOString(), students: state.students, groups: state.groups, attendance: state.attendance, notes: state.notes };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `agdal_daam_backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      showToast('تم تحميل النسخة الاحتياطية بنجاح');
+    };
+
+    document.getElementById('importBackupInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.students)) throw new Error('Invalid');
+          state.students = parsed.students;
+          state.groups = parsed.groups || state.groups;
+          state.attendance = parsed.attendance || {};
+          state.notes = parsed.notes || {};
+          saveState();
+          renderAll();
+          showToast('تم استيراد النسخة الاحتياطية واستعادة البيانات');
+        } catch (err) {
+          showToast('ملف النسخة الاحتياطية غير صالح.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('resetDemoBtn').onclick = () => {
+      showConfirm('استعادة البيانات الأصلية', 'هل تريد مسح التعديلات المحلية والعودة إلى بيانات الملفات الأصلية؟', () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        loadState();
+        renderAll();
+        showToast('تمت استعادة البيانات الأصلية بنجاح');
+      });
+    };
+
+    // Init
+    loadState();
+  </script>
+</body>
+</html>
